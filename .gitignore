@@ -1,0 +1,19 @@
+# Build outputs & IDE files
+bin/
+obj/
+artifacts/
+.vs/
+.vscode/
+*.user
+*.suo
+*.cache
+*.log
+*.db
+*.db-wal
+*.db-shm
+
+# Project planning, specs, and local tests excluded per repository rules
+plan.md
+srs.md
+tests/
+implementation/
