@@ -4,8 +4,11 @@ public enum AppRoute
 {
     Dashboard,
     Processes,
+    Network,
+    Timeline,
     Usage,
     Alerts,
+    Battery,
     Gpu,
     Report,
     Utilities
