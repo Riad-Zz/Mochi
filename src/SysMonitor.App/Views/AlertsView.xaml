@@ -1,0 +1,494 @@
+<UserControl x:Class="SysMonitor.App.Views.AlertsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:SysMonitor.App.Controls"
+             Background="{StaticResource BgCanvasBrush}">
+
+    <UserControl.Resources>
+        <Style x:Key="CompactDarkCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Padding" Value="4,2" />
+        </Style>
+
+        <Style x:Key="RuleSliderStyle" TargetType="Slider">
+            <Setter Property="Height" Value="24" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="IsMoveToPointEnabled" Value="True" />
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="26,20,26,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Grid.Row="0" Margin="0,0,0,18">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="NOTIFY ONLY · NEVER ENDS A PROCESS ON ITS OWN" Style="{StaticResource PageEyebrowText}" />
+                    <TextBlock Text="Alerts" Style="{StaticResource PageTitleText}" Margin="0,2,0,0" />
+                </StackPanel>
+
+                <Button Command="{Binding SendTestNotificationCommand}"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="Hand">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border Style="{StaticResource HeaderPillBorder}" Padding="14,0">
+                                <TextBlock Text="Send test notification" FontFamily="{StaticResource UiFontFamily}"
+                                           FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            </Border>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </Grid>
+
+            <!-- Main 2-Column Alerts Grid -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1*" />
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="1.1*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Column: Configurable Alert Rules -->
+                <StackPanel Grid.Column="0">
+                    <!-- Rule 1: Sustained CPU -->
+                    <Border Margin="0,0,0,14" CornerRadius="8" Padding="18,16" Background="{StaticResource BgCardBrush}" BorderThickness="1">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsCpuTriggered}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource AccentAlertBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <Grid Margin="0,0,0,14">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="7" Height="7" CornerRadius="1" Background="{StaticResource AccentCpuBrush}" Margin="0,0,9,0" />
+                                    <TextBlock Text="Sustained CPU" Style="{StaticResource CardTitleText}" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="TRIGGERED" FontFamily="{StaticResource MonoFontFamily}" FontSize="11"
+                                               Foreground="{StaticResource AccentAlertBrush}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                               Visibility="{Binding IsCpuTriggered, Converter={StaticResource BoolToVis}}" />
+                                    <ui:ToggleSwitch IsChecked="{Binding CpuEnabled, Mode=TwoWay}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,6">
+                                <TextBlock Text="Process above" FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock HorizontalAlignment="Right" Style="{StaticResource MonoValueText}">
+                                    <Run Text="{Binding CpuThreshold, StringFormat={}{0:0}, Mode=OneWay}" />
+                                    <Run Text=" %" />
+                                </TextBlock>
+                            </Grid>
+
+                            <Slider Minimum="20" Maximum="99" TickFrequency="1" IsSnapToTickEnabled="True"
+                                    Value="{Binding CpuThreshold, Mode=TwoWay}"
+                                    Style="{StaticResource RuleSliderStyle}" Margin="0,0,0,12" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Background="{StaticResource BgRecessedBrush}"
+                                        BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6">
+                                    <Grid>
+                                        <TextBlock Text="for at least" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
+                                                   Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                                        <ComboBox ItemsSource="{Binding SustainedOptions}"
+                                                  SelectedItem="{Binding CpuSustainedSeconds, Mode=TwoWay}"
+                                                  HorizontalAlignment="Right" Style="{StaticResource CompactDarkCombo}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding StringFormat={}{0} s}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+
+                                <Border Grid.Column="2" Background="{StaticResource BgRecessedBrush}"
+                                        BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6">
+                                    <Grid>
+                                        <TextBlock Text="cooldown" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
+                                                   Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                                        <ComboBox ItemsSource="{Binding CooldownMinuteOptions}"
+                                                  SelectedItem="{Binding CpuCooldownMinutes, Mode=TwoWay}"
+                                                  HorizontalAlignment="Right" Style="{StaticResource CompactDarkCombo}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding StringFormat={}{0} min}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Rule 2: Process Memory -->
+                    <Border Margin="0,0,0,14" CornerRadius="8" Padding="18,16" Background="{StaticResource BgCardBrush}" BorderThickness="1">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsMemoryTriggered}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource AccentAlertBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <Grid Margin="0,0,0,14">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="7" Height="7" CornerRadius="1" Background="{StaticResource AccentRamBrush}" Margin="0,0,9,0" />
+                                    <TextBlock Text="Process memory" Style="{StaticResource CardTitleText}" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="TRIGGERED" FontFamily="{StaticResource MonoFontFamily}" FontSize="11"
+                                               Foreground="{StaticResource AccentAlertBrush}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                               Visibility="{Binding IsMemoryTriggered, Converter={StaticResource BoolToVis}}" />
+                                    <ui:ToggleSwitch IsChecked="{Binding MemoryEnabled, Mode=TwoWay}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,6">
+                                <TextBlock Text="Process above" FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock HorizontalAlignment="Right" Style="{StaticResource MonoValueText}">
+                                    <Run Text="{Binding MemoryThresholdGb, StringFormat={}{0:0.0}, Mode=OneWay}" />
+                                    <Run Text=" GB" />
+                                </TextBlock>
+                            </Grid>
+
+                            <Slider Minimum="0.5" Maximum="32.0" TickFrequency="0.5" IsSnapToTickEnabled="True"
+                                    Value="{Binding MemoryThresholdGb, Mode=TwoWay}"
+                                    Style="{StaticResource RuleSliderStyle}" Margin="0,0,0,12" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Background="{StaticResource BgRecessedBrush}"
+                                        BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6">
+                                    <Grid>
+                                        <TextBlock Text="for at least" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
+                                                   Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                                        <ComboBox ItemsSource="{Binding SustainedOptions}"
+                                                  SelectedItem="{Binding MemorySustainedSeconds, Mode=TwoWay}"
+                                                  HorizontalAlignment="Right" Style="{StaticResource CompactDarkCombo}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding StringFormat={}{0} s}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+
+                                <Border Grid.Column="2" Background="{StaticResource BgRecessedBrush}"
+                                        BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6">
+                                    <Grid>
+                                        <TextBlock Text="cooldown" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
+                                                   Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                                        <ComboBox ItemsSource="{Binding CooldownMinuteOptions}"
+                                                  SelectedItem="{Binding MemoryCooldownMinutes, Mode=TwoWay}"
+                                                  HorizontalAlignment="Right" Style="{StaticResource CompactDarkCombo}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding StringFormat={}{0} min}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Rule 3: Disk Activity -->
+                    <Border CornerRadius="8" Padding="18,16" Background="{StaticResource BgCardBrush}" BorderThickness="1">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsDiskTriggered}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource AccentAlertBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <Grid Margin="0,0,0,14">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="7" Height="7" CornerRadius="1" Background="{StaticResource AccentDiskBrush}" Margin="0,0,9,0" />
+                                    <TextBlock Text="Disk activity" Style="{StaticResource CardTitleText}" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="TRIGGERED" FontFamily="{StaticResource MonoFontFamily}" FontSize="11"
+                                               Foreground="{StaticResource AccentAlertBrush}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                               Visibility="{Binding IsDiskTriggered, Converter={StaticResource BoolToVis}}" />
+                                    <ui:ToggleSwitch IsChecked="{Binding DiskEnabled, Mode=TwoWay}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,6">
+                                <TextBlock Text="Process above" FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock HorizontalAlignment="Right" Style="{StaticResource MonoValueText}">
+                                    <Run Text="{Binding DiskThresholdMb, StringFormat={}{0:0}, Mode=OneWay}" />
+                                    <Run Text=" MB/s" />
+                                </TextBlock>
+                            </Grid>
+
+                            <Slider Minimum="5" Maximum="500" TickFrequency="5" IsSnapToTickEnabled="True"
+                                    Value="{Binding DiskThresholdMb, Mode=TwoWay}"
+                                    Style="{StaticResource RuleSliderStyle}" Margin="0,0,0,12" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Background="{StaticResource BgRecessedBrush}"
+                                        BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6">
+                                    <Grid>
+                                        <TextBlock Text="for at least" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
+                                                   Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                                        <ComboBox ItemsSource="{Binding SustainedOptions}"
+                                                  SelectedItem="{Binding DiskSustainedSeconds, Mode=TwoWay}"
+                                                  HorizontalAlignment="Right" Style="{StaticResource CompactDarkCombo}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding StringFormat={}{0} s}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+
+                                <Border Grid.Column="2" Background="{StaticResource BgRecessedBrush}"
+                                        BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6">
+                                    <Grid>
+                                        <TextBlock Text="cooldown" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
+                                                   Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                                        <ComboBox ItemsSource="{Binding CooldownMinuteOptions}"
+                                                  SelectedItem="{Binding DiskCooldownMinutes, Mode=TwoWay}"
+                                                  HorizontalAlignment="Right" Style="{StaticResource CompactDarkCombo}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding StringFormat={}{0} min}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Right Column: Active Spotlight + 7-Day History -->
+                <Grid Grid.Column="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="14" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Active Alert Spotlight -->
+                    <Border Grid.Row="0" Background="#17140D" BorderBrush="#92400E" BorderThickness="1" CornerRadius="8" Padding="20,18"
+                            Visibility="{Binding HasActiveAlert, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse Width="7" Height="7" Fill="{StaticResource AccentAlertBrush}" Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding SpotlightTag}" FontFamily="{StaticResource MonoFontFamily}"
+                                               FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentAlertBrush}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding SpotlightTime}" Style="{StaticResource MonoMutedText}" HorizontalAlignment="Right" />
+                            </Grid>
+
+                            <TextBlock Text="{Binding SpotlightHeadline}" FontFamily="{StaticResource UiFontFamily}"
+                                       FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"
+                                       Margin="0,0,0,14" />
+
+                            <controls:SegmentedMeter Height="14" SegmentCount="54"
+                                                     Value="{Binding SpotlightCurrentValue}"
+                                                     Maximum="{Binding SpotlightMaxMeterValue}"
+                                                     ThresholdValue="{Binding SpotlightThresholdValue}"
+                                                     ActiveBrush="{StaticResource AccentAlertBrush}"
+                                                     InactiveBrush="#262218" Margin="0,0,0,6" />
+
+                            <Grid Margin="0,0,0,14">
+                                <TextBlock Text="0" Style="{StaticResource MonoMutedText}" FontSize="10.5" />
+                                <TextBlock Text="{Binding SpotlightLimitLabel}" Style="{StaticResource MonoMutedText}"
+                                           FontSize="10.5" HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding SpotlightMaxLabel}" Style="{StaticResource MonoMutedText}"
+                                           FontSize="10.5" HorizontalAlignment="Right" />
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                                <TextBlock Style="{StaticResource MonoMutedText}" Margin="0,0,16,0">
+                                    <Run Text="PID " /><Run Text="{Binding SpotlightPid, Mode=OneWay}" Foreground="{StaticResource TextPrimaryBrush}" />
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource MonoMutedText}" Margin="0,0,16,0">
+                                    <Run Text="CPU " /><Run Text="{Binding SpotlightCpuText, Mode=OneWay}" Foreground="{StaticResource TextPrimaryBrush}" />
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource MonoMutedText}" Margin="0,0,16,0">
+                                    <Run Text="THREADS " /><Run Text="{Binding SpotlightThreads, Mode=OneWay}" Foreground="{StaticResource TextPrimaryBrush}" />
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource MonoMutedText}">
+                                    <Run Text="CHILDREN " /><Run Text="{Binding SpotlightChildren, Mode=OneWay}" Foreground="{StaticResource TextPrimaryBrush}" />
+                                </TextBlock>
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal">
+                                <Button Command="{Binding InspectSpotlightProcessCommand}" Cursor="Hand" Margin="0,0,8,0">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{StaticResource AccentAlertBrush}" CornerRadius="6" Padding="14,8">
+                                                <TextBlock Text="Inspect process" FontFamily="{StaticResource UiFontFamily}"
+                                                           FontSize="12.5" FontWeight="SemiBold" Foreground="#0B0C0E" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+
+                                <Button Command="{Binding SnoozeSpotlightCommand}" Cursor="Hand" Margin="0,0,8,0">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="#201E19" BorderBrush="#38342A" BorderThickness="1"
+                                                    CornerRadius="6" Padding="14,8">
+                                                <TextBlock Text="Snooze 1 h" FontFamily="{StaticResource UiFontFamily}"
+                                                           FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+
+                                <Button Command="{Binding DismissSpotlightCommand}" Cursor="Hand">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="#201E19" BorderBrush="#38342A" BorderThickness="1"
+                                                    CornerRadius="6" Padding="14,8">
+                                                <TextBlock Text="Dismiss" FontFamily="{StaticResource UiFontFamily}"
+                                                           FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Calm Healthy State -->
+                    <Border Grid.Row="0" Padding="20,18">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource TelemetryCardBorder}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasActiveAlert}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <Ellipse Width="7" Height="7" Fill="{StaticResource AccentDiskBrush}" Margin="0,0,8,0" />
+                                <TextBlock Text="ALL CLEAR · NO ACTIVE THRESHOLD BREACHES"
+                                           FontFamily="{StaticResource MonoFontFamily}" FontSize="11"
+                                           Foreground="{StaticResource AccentDiskBrush}" />
+                            </StackPanel>
+                            <TextBlock Text="All running processes are within your configured sustained resource thresholds."
+                                       FontFamily="{StaticResource UiFontFamily}" FontSize="12.5"
+                                       Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- History Card -->
+                    <Border Grid.Row="2" Style="{StaticResource TelemetryCardBorder}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="0,0,0,12">
+                                <TextBlock Text="History" Style="{StaticResource CardTitleText}" />
+                                <TextBlock Text="{Binding HistorySummaryText}" Style="{StaticResource MonoMutedText}" HorizontalAlignment="Right" />
+                            </Grid>
+
+                            <ItemsControl Grid.Row="1" ItemsSource="{Binding HistoryItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="#1D1F25" BorderThickness="0,1,0,0" Padding="0,10">
+                                            <Grid VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="68" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <TextBlock Grid.Column="0" Text="{Binding TimestampText}"
+                                                           FontFamily="{StaticResource MonoFontFamily}" FontSize="11"
+                                                           Foreground="{StaticResource TextMutedBrush}" />
+
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Border Width="6" Height="6" CornerRadius="1"
+                                                            Background="{Binding RuleAccentBrush}" Margin="0,0,10,0" />
+                                                    <TextBlock Text="{Binding SummaryText}" Style="{StaticResource MonoValueText}"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+
+                                                <TextBlock Grid.Column="2" Text="{Binding ResolutionText}"
+                                                           Style="{StaticResource MonoMutedText}" Margin="10,0,0,0" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Grid.Row="1" Text="No alerts recorded in the last 7 days."
+                                       FontFamily="{StaticResource UiFontFamily}" FontSize="12.5"
+                                       Foreground="{StaticResource TextMutedBrush}" Margin="0,8,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HistoryItems.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>
