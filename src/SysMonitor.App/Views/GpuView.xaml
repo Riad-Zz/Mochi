@@ -1,0 +1,192 @@
+<UserControl x:Class="SysMonitor.App.Views.GpuView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
+             xmlns:controls="clr-namespace:SysMonitor.App.Controls"
+             Background="{StaticResource BgCanvasBrush}">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="26,20,26,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Grid.Row="0" Margin="0,0,0,18">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="GPU TELEMETRY · DXGI + PERFORMANCE COUNTERS" Style="{StaticResource PageEyebrowText}" />
+                    <TextBlock Text="{Binding AdapterName}" Style="{StaticResource PageTitleText}" FontSize="24" Margin="0,2,0,0" />
+                </StackPanel>
+
+                <Border Style="{StaticResource HeaderPillBorder}" Padding="10,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Visibility="{Binding HasAdapters, Converter={StaticResource BoolToVis}}">
+                    <ComboBox ItemsSource="{Binding Adapters}"
+                              SelectedItem="{Binding SelectedAdapter, Mode=TwoWay}"
+                              DisplayMemberPath="Name"
+                              Background="Transparent" BorderThickness="0"
+                              Foreground="{StaticResource TextPrimaryBrush}"
+                              FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5" />
+                </Border>
+            </Grid>
+
+            <!-- Diagnostic / Fallback Notice -->
+            <Border Grid.Row="1" Background="#17140D" BorderBrush="#92400E" BorderThickness="1" CornerRadius="6"
+                    Padding="14,10" Margin="0,0,0,14"
+                    Visibility="{Binding HasNotice, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding NoticeText}" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5"
+                           Foreground="{StaticResource AccentAlertBrush}" TextWrapping="Wrap" />
+            </Border>
+
+            <!-- Main Grid -->
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.75*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="1*" MinWidth="320" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left: GPU History Chart + Engine Breakdown -->
+                <Grid Grid.Column="0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" MinHeight="300" />
+                        <RowDefinition Height="16" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Style="{StaticResource TelemetryCardBorder}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="0,0,0,10">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="GPU Utilization" Style="{StaticResource CardTitleText}" />
+                                    <TextBlock Text="last 60 seconds" FontFamily="{StaticResource UiFontFamily}"
+                                               FontSize="12.5" Foreground="{StaticResource TextMutedBrush}" Margin="10,1,0,0" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <Border Width="10" Height="3" CornerRadius="1" Background="{StaticResource AccentCpuBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <TextBlock Text="GPU" Style="{StaticResource MonoValueText}" FontSize="11" />
+                                </StackPanel>
+                            </Grid>
+
+                            <lvc:CartesianChart Grid.Row="1"
+                                                Series="{Binding Series}"
+                                                XAxes="{Binding XAxes}"
+                                                YAxes="{Binding YAxes}"
+                                                AnimationsSpeed="00:00:00"
+                                                ZoomMode="None"
+                                                Background="Transparent" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Engine Breakdown -->
+                    <Border Grid.Row="2" Style="{StaticResource TelemetryCardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="Engine activity" Style="{StaticResource CardTitleText}" Margin="0,0,0,12" />
+                            <ItemsControl ItemsSource="{Binding Engines}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="#1D1F25" BorderThickness="0,1,0,0" Padding="0,9">
+                                            <Grid VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="130" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="58" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <TextBlock Grid.Column="0" Text="{Binding Name}" Style="{StaticResource MonoValueText}" VerticalAlignment="Center" />
+                                                <controls:SegmentedMeter Grid.Column="1" Height="9" SegmentCount="32"
+                                                                         Value="{Binding Percent}" Maximum="100"
+                                                                         ActiveBrush="{StaticResource AccentCpuBrush}"
+                                                                         InactiveBrush="{StaticResource MeterInactiveBrush}"
+                                                                         Margin="8,0,12,0" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="2" Text="{Binding PercentText}" Style="{StaticResource MonoMutedText}"
+                                                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Right: GPU Utilization & VRAM KPIs -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource TelemetryCardBorder}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="7" Height="7" CornerRadius="1" Background="{StaticResource AccentCpuBrush}" Margin="0,0,7,0" />
+                                    <TextBlock Text="GPU ENGINE" Style="{StaticResource MonoMutedText}" FontSize="11.5" />
+                                </StackPanel>
+                                <TextBlock Text="all engines" Style="{StaticResource MonoMutedText}" HorizontalAlignment="Right" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <TextBlock Text="{Binding UtilizationDisplay}" Style="{StaticResource HeroNumberText}" />
+                                <TextBlock Text="%" FontFamily="{StaticResource UiFontFamily}" FontSize="16"
+                                           Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Bottom" Margin="5,0,0,4" />
+                            </StackPanel>
+                            <controls:SegmentedMeter Height="11" SegmentCount="36"
+                                                     Value="{Binding UtilizationPercent}" Maximum="100"
+                                                     ActiveBrush="{StaticResource AccentCpuBrush}"
+                                                     InactiveBrush="{StaticResource MeterInactiveBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource TelemetryCardBorder}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="7" Height="7" CornerRadius="1" Background="{StaticResource AccentRamBrush}" Margin="0,0,7,0" />
+                                    <TextBlock Text="DEDICATED VRAM" Style="{StaticResource MonoMutedText}" FontSize="11.5" />
+                                </StackPanel>
+                                <TextBlock Text="local memory" Style="{StaticResource MonoMutedText}" HorizontalAlignment="Right" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <TextBlock Text="{Binding DedicatedUsedText}" Style="{StaticResource HeroNumberText}" />
+                                <TextBlock Text=" / " FontFamily="{StaticResource UiFontFamily}" FontSize="16"
+                                           Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Bottom" Margin="3,0,2,4" />
+                                <TextBlock Text="{Binding DedicatedTotalText}" FontFamily="{StaticResource UiFontFamily}" FontSize="16"
+                                           Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+                            </StackPanel>
+                            <controls:SegmentedMeter Height="11" SegmentCount="36"
+                                                     Value="{Binding DedicatedPercent}" Maximum="100"
+                                                     ActiveBrush="{StaticResource AccentRamBrush}"
+                                                     InactiveBrush="{StaticResource MeterInactiveBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource TelemetryCardBorder}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="7" Height="7" CornerRadius="1" Background="{StaticResource AccentDiskBrush}" Margin="0,0,7,0" />
+                                    <TextBlock Text="SHARED GPU MEMORY" Style="{StaticResource MonoMutedText}" FontSize="11.5" />
+                                </StackPanel>
+                                <TextBlock Text="system memory" Style="{StaticResource MonoMutedText}" HorizontalAlignment="Right" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <TextBlock Text="{Binding SharedUsedText}" Style="{StaticResource HeroNumberText}" />
+                                <TextBlock Text=" / " FontFamily="{StaticResource UiFontFamily}" FontSize="16"
+                                           Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Bottom" Margin="3,0,2,4" />
+                                <TextBlock Text="{Binding SharedTotalText}" FontFamily="{StaticResource UiFontFamily}" FontSize="16"
+                                           Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+                            </StackPanel>
+                            <controls:SegmentedMeter Height="11" SegmentCount="36"
+                                                     Value="{Binding SharedPercent}" Maximum="100"
+                                                     ActiveBrush="{StaticResource AccentDiskBrush}"
+                                                     InactiveBrush="{StaticResource MeterInactiveBrush}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>
+
