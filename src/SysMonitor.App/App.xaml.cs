@@ -45,15 +45,24 @@ public partial class App : Application
                 // Storage (SQLite + Dapper)
                 services.AddSingleton(new SqliteConnectionFactory());
                 services.AddSingleton<SqliteSchemaInitializer>();
+                services.AddSingleton<IAppMetadataService, WindowsAppMetadataService>();
                 services.AddSingleton<IAlertRepository, SqliteAlertRepository>();
                 services.AddSingleton<ISettingsRepository, SqliteSettingsRepository>();
                 services.AddSingleton<IUsageRepository, SqliteUsageRepository>();
+                services.AddSingleton<INetworkRepository, SqliteNetworkRepository>();
+                services.AddSingleton<IBatteryRepository, SqliteBatteryRepository>();
+                services.AddSingleton<ITimelineRepository, SqliteTimelineRepository>();
+                services.AddSingleton<IHistoryRecorderService, HistoryBufferedWriter>();
+                services.AddSingleton<IHistoryRetentionService, HistoryRetentionService>();
 
                 // Telemetry, Processes, GPU, Utilities, Alerts & Bash Reporting
                 services.AddSingleton<IProcessService, WindowsProcessService>();
                 services.AddSingleton<IToastNotificationService, DesktopToastService>();
                 services.AddSingleton<IAlertEngine, AlertEvaluationEngine>();
                 services.AddSingleton<ISystemMetricsProvider, WindowsSystemMetricsProvider>();
+                services.AddSingleton<INetworkMonitorService, WindowsNetworkMonitorService>();
+                services.AddSingleton<IBatteryMonitorService, WindowsBatteryMonitorService>();
+                services.AddHostedService<HistoryEventBridgeService>();
                 services.AddSingleton<IGpuMonitorService, WindowsGpuMonitorService>();
                 services.AddSingleton<IStartupManagerService, WindowsStartupManagerService>();
                 services.AddSingleton<ITempCleanerService, WindowsTempCleanerService>();
@@ -68,22 +77,33 @@ public partial class App : Application
                 services.AddSingleton<ITelemetryCoordinator>(sp => sp.GetRequiredService<TelemetryCoordinator>());
                 services.AddHostedService(sp => sp.GetRequiredService<TelemetryCoordinator>());
 
-                // UI Navigation & ViewModels
+                // UI Navigation, Icons, Mini Monitor, Tray & ViewModels
                 services.AddSingleton<INavigationService, NavigationService>();
+                services.AddSingleton<IProcessIconProvider, ProcessIconCache>();
+                services.AddSingleton<IMiniMonitorController, MiniMonitorController>();
+                services.AddSingleton<ITrayMonitorService, TrayMonitorService>();
                 services.AddSingleton<MainWindowViewModel>();
                 services.AddSingleton<DashboardViewModel>();
                 services.AddSingleton<ProcessesViewModel>();
+                services.AddSingleton<NetworkViewModel>();
+                services.AddSingleton<TimelineViewModel>();
                 services.AddSingleton<UsageViewModel>();
                 services.AddSingleton<AlertsViewModel>();
+                services.AddSingleton<BatteryViewModel>();
                 services.AddSingleton<GpuViewModel>();
                 services.AddSingleton<ReportViewModel>();
                 services.AddSingleton<UtilitiesViewModel>();
+                services.AddSingleton<MiniMonitorViewModel>();
+                services.AddSingleton<TrayPopupViewModel>();
 
                 // Views & Shell
                 services.AddSingleton<DashboardView>();
                 services.AddSingleton<ProcessesView>();
+                services.AddSingleton<NetworkView>();
+                services.AddSingleton<TimelineView>();
                 services.AddSingleton<UsageView>();
                 services.AddSingleton<AlertsView>();
+                services.AddSingleton<BatteryView>();
                 services.AddSingleton<GpuView>();
                 services.AddSingleton<ReportView>();
                 services.AddSingleton<UtilitiesView>();

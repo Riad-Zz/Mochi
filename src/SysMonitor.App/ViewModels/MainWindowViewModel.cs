@@ -59,6 +59,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         set { if (value) NavigateCommand.Execute(AppRoute.Processes); }
     }
 
+    public bool IsNetworkSelected
+    {
+        get => SelectedRoute == AppRoute.Network;
+        set { if (value) NavigateCommand.Execute(AppRoute.Network); }
+    }
+
+    public bool IsTimelineSelected
+    {
+        get => SelectedRoute == AppRoute.Timeline;
+        set { if (value) NavigateCommand.Execute(AppRoute.Timeline); }
+    }
+
     public bool IsUsageSelected
     {
         get => SelectedRoute == AppRoute.Usage;
@@ -69,6 +81,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         get => SelectedRoute == AppRoute.Alerts;
         set { if (value) NavigateCommand.Execute(AppRoute.Alerts); }
+    }
+
+    public bool IsBatterySelected
+    {
+        get => SelectedRoute == AppRoute.Battery;
+        set { if (value) NavigateCommand.Execute(AppRoute.Battery); }
     }
 
     public bool IsGpuSelected
@@ -108,8 +126,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         SelectedRoute = route;
         OnPropertyChanged(nameof(IsDashboardSelected));
         OnPropertyChanged(nameof(IsProcessesSelected));
+        OnPropertyChanged(nameof(IsNetworkSelected));
+        OnPropertyChanged(nameof(IsTimelineSelected));
         OnPropertyChanged(nameof(IsUsageSelected));
         OnPropertyChanged(nameof(IsAlertsSelected));
+        OnPropertyChanged(nameof(IsBatterySelected));
         OnPropertyChanged(nameof(IsGpuSelected));
         OnPropertyChanged(nameof(IsReportSelected));
         OnPropertyChanged(nameof(IsUtilitiesSelected));
@@ -118,8 +139,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             AppRoute.Dashboard => "Dashboard",
             AppRoute.Processes => "Process Manager",
+            AppRoute.Network => "Network Monitor",
+            AppRoute.Timeline => "Timeline & History",
             AppRoute.Usage => "Usage Analytics",
             AppRoute.Alerts => "Resource Alerts",
+            AppRoute.Battery => "Battery & Power",
             AppRoute.Gpu => "GPU Monitor",
             AppRoute.Report => "System Report",
             AppRoute.Utilities => "System Utilities",
@@ -133,8 +157,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             AppRoute.Dashboard => _services.GetRequiredService<DashboardView>(),
             AppRoute.Processes => _services.GetRequiredService<ProcessesView>(),
+            AppRoute.Network => _services.GetRequiredService<NetworkView>(),
+            AppRoute.Timeline => _services.GetRequiredService<TimelineView>(),
             AppRoute.Usage => _services.GetRequiredService<UsageView>(),
             AppRoute.Alerts => _services.GetRequiredService<AlertsView>(),
+            AppRoute.Battery => _services.GetRequiredService<BatteryView>(),
             AppRoute.Gpu => _services.GetRequiredService<GpuView>(),
             AppRoute.Report => _services.GetRequiredService<ReportView>(),
             AppRoute.Utilities => _services.GetRequiredService<UtilitiesView>(),

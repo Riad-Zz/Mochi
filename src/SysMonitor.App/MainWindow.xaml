@@ -50,22 +50,39 @@
 
             <Border Grid.Column="0" Background="{StaticResource BgSidebarBrush}"
                     BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,1,0">
-                <StackPanel Margin="0,8,0,0">
-                    <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
-                                 IsChecked="{Binding IsDashboardSelected}">
-                        <StackPanel HorizontalAlignment="Center">
-                            <iconPacks:PackIconLucide Kind="LayoutGrid" Width="16" Height="16" HorizontalAlignment="Center" />
-                            <TextBlock Text="Dashboard" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,8,0,0">
+                        <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
+                                     IsChecked="{Binding IsDashboardSelected}">
+                            <StackPanel HorizontalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="LayoutGrid" Width="16" Height="16" HorizontalAlignment="Center" />
+                                <TextBlock Text="Dashboard" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
 
-                    <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
-                                 IsChecked="{Binding IsProcessesSelected}">
-                        <StackPanel HorizontalAlignment="Center">
-                            <iconPacks:PackIconLucide Kind="Menu" Width="16" Height="16" HorizontalAlignment="Center" />
-                            <TextBlock Text="Processes" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
+                        <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
+                                     IsChecked="{Binding IsProcessesSelected}">
+                            <StackPanel HorizontalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="Menu" Width="16" Height="16" HorizontalAlignment="Center" />
+                                <TextBlock Text="Processes" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
+                                     IsChecked="{Binding IsNetworkSelected}">
+                            <StackPanel HorizontalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="ArrowDownUp" Width="16" Height="16" HorizontalAlignment="Center" />
+                                <TextBlock Text="Network" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
+                                     IsChecked="{Binding IsTimelineSelected}">
+                            <StackPanel HorizontalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="History" Width="16" Height="16" HorizontalAlignment="Center" />
+                                <TextBlock Text="Timeline" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
 
                     <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
                                  IsChecked="{Binding IsUsageSelected}">
@@ -75,23 +92,31 @@
                         </StackPanel>
                     </RadioButton>
 
-                    <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
-                                 IsChecked="{Binding IsAlertsSelected}">
-                        <Grid HorizontalAlignment="Center">
+                        <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
+                                     IsChecked="{Binding IsAlertsSelected}">
+                            <Grid HorizontalAlignment="Center">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <iconPacks:PackIconLucide Kind="Bell" Width="16" Height="16" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Alerts" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
+                                </StackPanel>
+                                <Border MinWidth="16" Height="16" CornerRadius="8" Padding="4,0"
+                                        Background="{StaticResource AccentDangerBrush}"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        Margin="0,-4,-6,0"
+                                        Visibility="{Binding HasActiveAlerts, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding ActiveAlertCount}" FontSize="9.5" FontWeight="Bold"
+                                               Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                            </Grid>
+                        </RadioButton>
+
+                        <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
+                                     IsChecked="{Binding IsBatterySelected}">
                             <StackPanel HorizontalAlignment="Center">
-                                <iconPacks:PackIconLucide Kind="Bell" Width="16" Height="16" HorizontalAlignment="Center" />
-                                <TextBlock Text="Alerts" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
+                                <iconPacks:PackIconLucide Kind="BatteryCharging" Width="16" Height="16" HorizontalAlignment="Center" />
+                                <TextBlock Text="Battery" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
                             </StackPanel>
-                            <Border MinWidth="16" Height="16" CornerRadius="8" Padding="4,0"
-                                    Background="{StaticResource AccentDangerBrush}"
-                                    HorizontalAlignment="Right" VerticalAlignment="Top"
-                                    Margin="0,-4,-6,0"
-                                    Visibility="{Binding HasActiveAlerts, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="{Binding ActiveAlertCount}" FontSize="9.5" FontWeight="Bold"
-                                           Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                        </Grid>
-                    </RadioButton>
+                        </RadioButton>
 
                     <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
                                  IsChecked="{Binding IsGpuSelected}">
@@ -116,7 +141,8 @@
                             <TextBlock Text="Utilities" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
-                </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
             </Border>
 
             <ContentControl Grid.Column="1" Content="{Binding CurrentView}" />
