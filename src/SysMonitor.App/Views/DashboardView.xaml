@@ -1,0 +1,392 @@
+<UserControl x:Class="SysMonitor.App.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
+             xmlns:controls="clr-namespace:SysMonitor.App.Controls"
+             Background="{StaticResource BgCanvasBrush}">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="26,20,26,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Header Bar -->
+            <Grid Grid.Row="0" Margin="0,0,0,18">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource PageEyebrowText}">
+                        <Run Text="OVERVIEW · " />
+                        <Run Text="{Binding MachineName, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Text="System pulse" Style="{StaticResource PageTitleText}" Margin="0,2,0,0" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <!-- Uptime Pill -->
+                    <Border Style="{StaticResource HeaderPillBorder}" Padding="12,0" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="UPTIME" FontFamily="{StaticResource MonoFontFamily}" FontSize="11"
+                                       Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding UptimeText}" Style="{StaticResource MonoValueText}"
+                                       Margin="9,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Time Window Switcher -->
+                    <Border Style="{StaticResource HeaderPillBorder}" Padding="3" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Content="1M" GroupName="TimeWindow"
+                                         IsChecked="{Binding IsOneMinute}"
+                                         Style="{StaticResource WindowPillRadio}" />
+                            <RadioButton Content="5M" GroupName="TimeWindow"
+                                         IsChecked="{Binding IsFiveMinutes}"
+                                         Style="{StaticResource WindowPillRadio}" />
+                            <RadioButton Content="15M" GroupName="TimeWindow"
+                                         IsChecked="{Binding IsFifteenMinutes}"
+                                         Style="{StaticResource WindowPillRadio}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Live / Paused Toggle Pill -->
+                    <Button Command="{Binding ToggleLiveCommand}" Cursor="Hand" Padding="0" Background="Transparent" BorderThickness="0">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border Style="{StaticResource HeaderPillBorder}" Padding="12,0">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,7,0">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Fill" Value="{StaticResource AccentDiskBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsLive}" Value="False">
+                                                            <Setter Property="Fill" Value="{StaticResource AccentAlertBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
+                                        <TextBlock FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5"
+                                                   FontWeight="SemiBold" VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="LIVE · 1 s" />
+                                                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsLive}" Value="False">
+                                                            <Setter Property="Text" Value="PAUSED" />
+                                                            <Setter Property="Foreground" Value="{StaticResource AccentAlertBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Main 2-Column Telemetry Grid -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.85*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="1*" MinWidth="320" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Column: Utilization Chart + Top Processes -->
+                <Grid Grid.Column="0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" MinHeight="320" />
+                        <RowDefinition Height="16" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Utilization Chart Card -->
+                    <Border Grid.Row="0" Style="{StaticResource TelemetryCardBorder}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="0,0,0,10">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Utilization" Style="{StaticResource CardTitleText}" />
+                                    <TextBlock Text="{Binding WindowCaption}" FontFamily="{StaticResource UiFontFamily}"
+                                               FontSize="12.5" Foreground="{StaticResource TextMutedBrush}"
+                                               Margin="10,1,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center">
+                                        <Border Width="10" Height="3" CornerRadius="1" Background="{StaticResource AccentCpuBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                        <TextBlock Text="CPU" Style="{StaticResource MonoValueText}" FontSize="11" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center">
+                                        <Border Width="10" Height="3" CornerRadius="1" Background="{StaticResource AccentRamBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                        <TextBlock Text="RAM" Style="{StaticResource MonoValueText}" FontSize="11" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Width="10" Height="3" CornerRadius="1" Background="{StaticResource AccentDiskBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                        <TextBlock Text="DISK" Style="{StaticResource MonoValueText}" FontSize="11" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+
+                            <lvc:CartesianChart Grid.Row="1"
+                                                Series="{Binding Series}"
+                                                XAxes="{Binding XAxes}"
+                                                YAxes="{Binding YAxes}"
+                                                AnimationsSpeed="00:00:00"
+                                                ZoomMode="None"
+                                                Background="Transparent" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Top Processes Preview Card -->
+                    <Border Grid.Row="2" Style="{StaticResource TelemetryCardBorder}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <TextBlock Text="Top processes" Style="{StaticResource CardTitleText}" VerticalAlignment="Center" />
+                                <Button Command="{Binding OpenProcessManagerCommand}"
+                                        HorizontalAlignment="Right" Cursor="Hand"
+                                        Background="Transparent" BorderThickness="0" Padding="4,2">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <TextBlock x:Name="LinkTxt" Text="Open Process Manager →"
+                                                       FontFamily="{StaticResource UiFontFamily}" FontSize="12"
+                                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="LinkTxt" Property="Foreground" Value="{StaticResource AccentCpuBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </Grid>
+
+                            <!-- Column Headers -->
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2.3*" />
+                                    <ColumnDefinition Width="0.7*" />
+                                    <ColumnDefinition Width="1.4*" />
+                                    <ColumnDefinition Width="0.9*" />
+                                    <ColumnDefinition Width="1*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="NAME" Style="{StaticResource MonoMutedText}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
+                                <TextBlock Grid.Column="1" Text="PID" Style="{StaticResource MonoMutedText}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="2" Text="CPU" Style="{StaticResource MonoMutedText}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" Margin="18,0,0,0" />
+                                <TextBlock Grid.Column="3" Text="RAM" Style="{StaticResource MonoMutedText}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="4" Text="DISK" Style="{StaticResource MonoMutedText}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Right" />
+                            </Grid>
+
+                            <ItemsControl ItemsSource="{Binding TopProcesses}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="#1D1F25" BorderThickness="0,1,0,0" Padding="0,8">
+                                            <Grid VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="2.3*" />
+                                                    <ColumnDefinition Width="0.7*" />
+                                                    <ColumnDefinition Width="1.4*" />
+                                                    <ColumnDefinition Width="0.9*" />
+                                                    <ColumnDefinition Width="1*" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Border Width="22" Height="22" CornerRadius="4"
+                                                            Background="{Binding BadgeBackground}" Margin="0,0,10,0">
+                                                        <TextBlock Text="{Binding Initial}"
+                                                                   FontFamily="{StaticResource MonoFontFamily}"
+                                                                   FontSize="11" FontWeight="SemiBold"
+                                                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource MonoValueText}"
+                                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                </StackPanel>
+
+                                                <TextBlock Grid.Column="1" Text="{Binding Pid}"
+                                                           Style="{StaticResource MonoMutedText}"
+                                                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+
+                                                <Grid Grid.Column="2" Margin="18,0,8,0" VerticalAlignment="Center">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="44" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding CpuText}" Style="{StaticResource MonoValueText}" VerticalAlignment="Center" />
+                                                    <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding CpuPercent}"
+                                                                 Height="3" Foreground="{StaticResource AccentCpuBrush}"
+                                                                 Background="#22252C" BorderThickness="0" VerticalAlignment="Center" />
+                                                </Grid>
+
+                                                <TextBlock Grid.Column="3" Text="{Binding RamText}"
+                                                           HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                           FontFamily="{StaticResource MonoFontFamily}" FontSize="12">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsRamHot}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{StaticResource AccentAlertBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+
+                                                <TextBlock Grid.Column="4" Text="{Binding DiskText}"
+                                                           HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                           FontFamily="{StaticResource MonoFontFamily}" FontSize="12">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsDiskHot}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{StaticResource AccentDiskBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Right Column: KPI Stack + Storage + Alert Banner Slot -->
+                <StackPanel Grid.Column="2">
+                    <!-- CPU KPI Card -->
+                    <Border Style="{StaticResource TelemetryCardBorder}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="7" Height="7" CornerRadius="1" Background="{StaticResource AccentCpuBrush}" Margin="0,0,7,0" />
+                                    <TextBlock Text="CPU" Style="{StaticResource MonoMutedText}" FontSize="11.5" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding CpuMetadata}" Style="{StaticResource MonoMutedText}" HorizontalAlignment="Right" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <TextBlock Text="{Binding CpuPercentDisplay}" Style="{StaticResource HeroNumberText}" />
+                                <TextBlock Text="%" FontFamily="{StaticResource UiFontFamily}" FontSize="16"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           VerticalAlignment="Bottom" Margin="5,0,0,4" />
+                            </StackPanel>
+                            <controls:SegmentedMeter Height="11" SegmentCount="38"
+                                                     Value="{Binding CpuPercent}" Maximum="100"
+                                                     ActiveBrush="{StaticResource AccentCpuBrush}"
+                                                     InactiveBrush="{StaticResource MeterInactiveBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- RAM KPI Card -->
+                    <Border Style="{StaticResource TelemetryCardBorder}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="7" Height="7" CornerRadius="1" Background="{StaticResource AccentRamBrush}" Margin="0,0,7,0" />
+                                    <TextBlock Text="RAM" Style="{StaticResource MonoMutedText}" FontSize="11.5" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding RamAvailableDisplay}" Style="{StaticResource MonoMutedText}" HorizontalAlignment="Right" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <TextBlock Text="{Binding RamUsedDisplay}" Style="{StaticResource HeroNumberText}" />
+                                <TextBlock Text=" / " FontFamily="{StaticResource UiFontFamily}" FontSize="16"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           VerticalAlignment="Bottom" Margin="3,0,2,4" />
+                                <TextBlock Text="{Binding RamTotalDisplay}" FontFamily="{StaticResource UiFontFamily}" FontSize="16"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           VerticalAlignment="Bottom" Margin="0,0,0,4" />
+                            </StackPanel>
+                            <controls:SegmentedMeter Height="11" SegmentCount="38"
+                                                     Value="{Binding RamPercent}" Maximum="100"
+                                                     ActiveBrush="{StaticResource AccentRamBrush}"
+                                                     InactiveBrush="{StaticResource MeterInactiveBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- DISK KPI Card -->
+                    <Border Style="{StaticResource TelemetryCardBorder}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="7" Height="7" CornerRadius="1" Background="{StaticResource AccentDiskBrush}" Margin="0,0,7,0" />
+                                    <TextBlock Text="DISK" Style="{StaticResource MonoMutedText}" FontSize="11.5" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding DiskThroughputDisplay}" Style="{StaticResource MonoMutedText}" HorizontalAlignment="Right" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <TextBlock Text="{Binding DiskActiveDisplay}" Style="{StaticResource HeroNumberText}" />
+                                <TextBlock Text="% active" FontFamily="{StaticResource UiFontFamily}" FontSize="15"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           VerticalAlignment="Bottom" Margin="6,0,0,4" />
+                            </StackPanel>
+                            <controls:SegmentedMeter Height="11" SegmentCount="38"
+                                                     Value="{Binding DiskActivePercent}" Maximum="100"
+                                                     ActiveBrush="{StaticResource AccentDiskBrush}"
+                                                     InactiveBrush="{StaticResource MeterInactiveBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Storage Drives Card -->
+                    <Border Style="{StaticResource TelemetryCardBorder}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="Storage" Style="{StaticResource CardTitleText}" Margin="0,0,0,12" />
+                            <ItemsControl ItemsSource="{Binding Drives}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,0,12">
+                                            <Grid Margin="0,0,0,5">
+                                                <TextBlock Text="{Binding DisplayLabel}" Style="{StaticResource MonoValueText}" />
+                                                <TextBlock Text="{Binding UsageText}" Style="{StaticResource MonoMutedText}" HorizontalAlignment="Right" />
+                                            </Grid>
+                                            <controls:SegmentedMeter Height="9" SegmentCount="38"
+                                                                     Value="{Binding UsedPercent}" Maximum="100"
+                                                                     ActiveBrush="{StaticResource AccentDiskBrush}"
+                                                                     InactiveBrush="{StaticResource MeterInactiveBrush}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Inline Alert Banner Slot -->
+                    <Border Background="#17140D" BorderBrush="#92400E" BorderThickness="1" CornerRadius="8" Padding="16,13"
+                            Visibility="{Binding HasActiveAlert, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <Ellipse Width="7" Height="7" Fill="{StaticResource AccentAlertBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                                <TextBlock Text="{Binding ActiveAlertTitle}" FontFamily="{StaticResource MonoFontFamily}"
+                                           FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentAlertBrush}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding ActiveAlertDescription}" FontFamily="{StaticResource UiFontFamily}"
+                                       FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                            <Button Command="{Binding InspectActiveAlertCommand}" HorizontalAlignment="Left"
+                                    Cursor="Hand" Background="Transparent" BorderThickness="0" Padding="0">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <TextBlock Text="Inspect process →" FontFamily="{StaticResource UiFontFamily}"
+                                                   FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentAlertBrush}" />
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>
+

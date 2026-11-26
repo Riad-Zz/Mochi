@@ -1,0 +1,134 @@
+using System.IO;
+using System.Windows;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using SysMonitor.App.Services;
+using SysMonitor.App.ViewModels;
+using SysMonitor.App.Views;
+using SysMonitor.Core.Interfaces;
+using SysMonitor.Core.Services;
+using SysMonitor.Infrastructure.Bash;
+using SysMonitor.Infrastructure.Processes;
+using SysMonitor.Infrastructure.Storage;
+using SysMonitor.Infrastructure.Telemetry;
+using SysMonitor.Infrastructure.Tracking;
+using SysMonitor.Infrastructure.Utilities;
+
+namespace SysMonitor.App;
+
+public partial class App : Application
+{
+    private readonly IHost _host;
+
+    public App()
+    {
+        DispatcherUnhandledException += (_, args) =>
+        {
+            LogCrash("DispatcherUnhandledException", args.Exception);
+            args.Handled = true;
+            MessageBox.Show(
+                $"SysMonitor encountered an unexpected error:\n{args.Exception.Message}",
+                "SysMonitor Error",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        };
+
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception ex)
+                LogCrash("AppDomainUnhandledException", ex);
+        };
+
+        _host = Host.CreateDefaultBuilder()
+            .ConfigureServices((_, services) =>
+            {
+                // Storage (SQLite + Dapper)
+                services.AddSingleton(new SqliteConnectionFactory());
+                services.AddSingleton<SqliteSchemaInitializer>();
+                services.AddSingleton<IAlertRepository, SqliteAlertRepository>();
+                services.AddSingleton<ISettingsRepository, SqliteSettingsRepository>();
+                services.AddSingleton<IUsageRepository, SqliteUsageRepository>();
+
+                // Telemetry, Processes, GPU, Utilities, Alerts & Bash Reporting
+                services.AddSingleton<IProcessService, WindowsProcessService>();
+                services.AddSingleton<IToastNotificationService, DesktopToastService>();
+                services.AddSingleton<IAlertEngine, AlertEvaluationEngine>();
+                services.AddSingleton<ISystemMetricsProvider, WindowsSystemMetricsProvider>();
+                services.AddSingleton<IGpuMonitorService, WindowsGpuMonitorService>();
+                services.AddSingleton<IStartupManagerService, WindowsStartupManagerService>();
+                services.AddSingleton<ITempCleanerService, WindowsTempCleanerService>();
+                services.AddSingleton<IThermalSensorService, WindowsThermalSensorService>();
+                services.AddSingleton<IBashReportService, BashReportService>();
+
+                services.AddSingleton<WindowsUsageTrackerService>();
+                services.AddSingleton<IUsageTrackerService>(sp => sp.GetRequiredService<WindowsUsageTrackerService>());
+                services.AddHostedService(sp => sp.GetRequiredService<WindowsUsageTrackerService>());
+
+                services.AddSingleton<TelemetryCoordinator>();
+                services.AddSingleton<ITelemetryCoordinator>(sp => sp.GetRequiredService<TelemetryCoordinator>());
+                services.AddHostedService(sp => sp.GetRequiredService<TelemetryCoordinator>());
+
+                // UI Navigation & ViewModels
+                services.AddSingleton<INavigationService, NavigationService>();
+                services.AddSingleton<MainWindowViewModel>();
+                services.AddSingleton<DashboardViewModel>();
+                services.AddSingleton<ProcessesViewModel>();
+                services.AddSingleton<UsageViewModel>();
+                services.AddSingleton<AlertsViewModel>();
+                services.AddSingleton<GpuViewModel>();
+                services.AddSingleton<ReportViewModel>();
+                services.AddSingleton<UtilitiesViewModel>();
+
+                // Views & Shell
+                services.AddSingleton<DashboardView>();
+                services.AddSingleton<ProcessesView>();
+                services.AddSingleton<UsageView>();
+                services.AddSingleton<AlertsView>();
+                services.AddSingleton<GpuView>();
+                services.AddSingleton<ReportView>();
+                services.AddSingleton<UtilitiesView>();
+                services.AddSingleton<MainWindow>();
+            })
+            .Build();
+    }
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        await _host.StartAsync();
+
+        var mainWindow = _host.Services.GetRequiredService<MainWindow>();
+        MainWindow = mainWindow;
+        mainWindow.Show();
+    }
+
+    protected override async void OnExit(ExitEventArgs e)
+    {
+        if (MainWindow is MainWindow mw)
+            mw.AllowExit();
+
+        await _host.StopAsync(TimeSpan.FromSeconds(2));
+        _host.Dispose();
+
+        base.OnExit(e);
+    }
+
+    private static void LogCrash(string source, Exception ex)
+    {
+        try
+        {
+            string dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "SysMonitor",
+                "logs");
+            Directory.CreateDirectory(dir);
+            string file = Path.Combine(dir, "crash.log");
+            File.AppendAllText(file, $"[{DateTime.UtcNow:O}] {source}: {ex}\n\n");
+        }
+        catch
+        {
+            // Ignore logging errors during fatal handler.
+        }
+    }
+}
