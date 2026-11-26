@@ -4,7 +4,9 @@ public enum UsageTimeframe
 {
     Day,
     Week,
-    Month
+    Month,
+    Year,
+    Custom
 }
 
 public sealed record AppUsageSession(
@@ -43,7 +45,11 @@ public sealed record DailyUsageBar(
 public sealed record AppUsageBreakdownItem(
     string ProcessName,
     int TotalSeconds,
-    double SharePercent);
+    double SharePercent,
+    string? DisplayName = null,
+    string? ExecutablePath = null,
+    string CategoryName = "Other",
+    int SessionCount = 1);
 
 public sealed record UsageDashboardData(
     UsageTimeframe Timeframe,

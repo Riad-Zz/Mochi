@@ -123,11 +123,13 @@ public sealed class UsageSessionAggregator
 
         if (startLocal.Date != nowLocal.Date)
         {
-            // Midnight crossed: close cleanly across local day boundary and start new segment for today.
+            // Midnight crossed: close cleanly up to today's midnight boundary, then start today's segment.
             var oldActive = _active;
-            CloseActiveAt(utcNow, mutations);
+            DateTime todayStartUtc = TimeZoneInfo.ConvertTimeToUtc(
+                DateTime.SpecifyKind(nowLocal.Date, DateTimeKind.Unspecified),
+                _timeZone);
+            CloseActiveAt(todayStartUtc, mutations);
 
-            DateTime todayStartUtc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(nowLocal.Date, DateTimeKind.Unspecified), _timeZone);
             StartSegment(oldActive.ProcessName, oldActive.ExecutablePath, oldActive.WindowTitle, todayStartUtc, oldActive.IsIdle);
             _active!.LastSeenUtc = utcNow;
             EmitCheckpoint(utcNow, mutations);

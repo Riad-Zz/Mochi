@@ -8,5 +8,6 @@ public sealed record ProcessSummary(
     string Name,
     double CpuPercent,
     long MemoryBytes,
-    double DiskBytesPerSec);
+    double DiskBytesPerSec,
+    string? ExecutablePath = null);
 

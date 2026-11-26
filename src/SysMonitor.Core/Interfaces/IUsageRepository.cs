@@ -25,5 +25,34 @@ public interface IUsageRepository
         DateOnly referenceDateLocal,
         string outputPath,
         CancellationToken cancellationToken = default);
-}
 
+    Task<UsageOverviewV2Data> GetOverviewV2Async(
+        UsageTimeframe timeframe,
+        DateOnly referenceDateLocal,
+        DateOnly? customStartLocal = null,
+        DateOnly? customEndLocal = null,
+        int dormantDaysThreshold = 14,
+        CancellationToken cancellationToken = default);
+
+    Task<AppDetailStats> GetAppDetailAsync(
+        string processName,
+        DateOnly startLocal,
+        DateOnly endLocal,
+        CancellationToken cancellationToken = default);
+
+    Task SetAppCategoryAsync(
+        string processName,
+        string categoryName,
+        string? displayName = null,
+        CancellationToken cancellationToken = default);
+
+    Task ExportCsvV2Async(
+        UsageTimeframe timeframe,
+        DateOnly referenceDateLocal,
+        DateOnly? customStartLocal,
+        DateOnly? customEndLocal,
+        string outputPath,
+        CancellationToken cancellationToken = default);
+
+    Task ClearUsageHistoryAsync(CancellationToken cancellationToken = default);
+}

@@ -62,8 +62,15 @@ public sealed class AlertEvaluationEngine : IAlertEngine
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public async Task EvaluateAsync(
+    public Task EvaluateAsync(
         IReadOnlyList<ProcessSnapshot> processes,
+        DateTime utcNow,
+        CancellationToken cancellationToken = default)
+        => EvaluateFrameAsync(processes, network: null, utcNow, cancellationToken);
+
+    public async Task EvaluateFrameAsync(
+        IReadOnlyList<ProcessSnapshot> processes,
+        NetworkSnapshot? network,
         DateTime utcNow,
         CancellationToken cancellationToken = default)
     {
@@ -85,7 +92,6 @@ public sealed class AlertEvaluationEngine : IAlertEngine
 
         lock (_gate)
         {
-            // Purge expired cooldowns and snoozes
             PurgeExpired(_cooldownUntilUtc, utcNow);
             PurgeExpired(_snoozedUntilUtc, utcNow);
 
@@ -97,16 +103,26 @@ public sealed class AlertEvaluationEngine : IAlertEngine
                     foreach (var kv in disabledTracks)
                     {
                         if (kv.Value.HistoryId is long hid)
-                        {
                             historyToResolve.Add((hid, utcNow, kv.Value.PeakValue, "rule disabled"));
-                        }
                         _tracks.Remove(kv.Key);
                         changed = true;
                     }
                     continue;
                 }
 
-                // Evaluate existing tracks for this rule that exited or recovered
+                if (rule.IsNetworkRule)
+                {
+                    changed |= EvaluateNetworkRuleLocked(
+                        rule,
+                        network,
+                        utcNow,
+                        newlyTriggered,
+                        historyToInsert,
+                        historyToResolve);
+                    continue;
+                }
+
+                // Evaluate existing process tracks for this rule that exited or recovered
                 var existingForRule = _tracks.Where(kv => kv.Key.RuleId == rule.Id).ToList();
                 foreach (var kv in existingForRule)
                 {
@@ -138,72 +154,18 @@ public sealed class AlertEvaluationEngine : IAlertEngine
                     if (val <= rule.ThresholdValue)
                         continue;
 
-                    var procIdentity = (rule.Id, proc.Pid, proc.StartTimeUtc.Ticks);
-                    var suppressionKey = (rule.Id, proc.Name);
-
-                    if (!_tracks.TryGetValue(procIdentity, out var track))
-                    {
-                        // Do not start a new pending breach if under cooldown or snooze
-                        if (_snoozedUntilUtc.ContainsKey(suppressionKey) || _cooldownUntilUtc.ContainsKey(suppressionKey))
-                            continue;
-
-                        track = new TrackState
-                        {
-                            Rule = rule,
-                            Pid = proc.Pid,
-                            StartTimeUtc = proc.StartTimeUtc,
-                            ProcessName = proc.Name,
-                            PendingSinceUtc = utcNow,
-                            PeakValue = val,
-                            CurrentValue = val,
-                            CpuPercent = proc.CpuPercent,
-                            ThreadCount = proc.ThreadCount,
-                            ChildCount = proc.ChildCount
-                        };
-                        _tracks[procIdentity] = track;
-                    }
-                    else
-                    {
-                        track.Rule = rule;
-                        track.CurrentValue = val;
-                        track.PeakValue = Math.Max(track.PeakValue, val);
-                        track.CpuPercent = proc.CpuPercent;
-                        track.ThreadCount = proc.ThreadCount;
-                        track.ChildCount = proc.ChildCount;
-                    }
-
-                    double elapsed = (utcNow - track.PendingSinceUtc).TotalSeconds;
-                    if (!track.IsTriggered && elapsed >= rule.SustainedSeconds)
-                    {
-                        if (_snoozedUntilUtc.ContainsKey(suppressionKey) || _cooldownUntilUtc.ContainsKey(suppressionKey))
-                        {
-                            _tracks.Remove(procIdentity);
-                            continue;
-                        }
-
-                        track.IsTriggered = true;
-                        track.TriggeredUtc = utcNow;
-                        var alert = BuildActiveAlert(track, utcNow);
-                        newlyTriggered.Add(alert);
-                        changed = true;
-
-                        var histEntry = new AlertHistoryEntry(
-                            Id: 0,
-                            RuleId: rule.Id,
-                            ProcessName: proc.Name,
-                            Pid: proc.Pid,
-                            PeakValue: Math.Round(track.PeakValue, 2),
-                            ThresholdValue: rule.ThresholdValue,
-                            SummaryText: BuildSummaryText(rule, proc.Name),
-                            TriggeredUtc: utcNow,
-                            ResolvedUtc: null,
-                            ResolutionStatus: "active");
-                        historyToInsert.Add((track, histEntry));
-                    }
-                    else if (track.IsTriggered)
-                    {
-                        changed = true;
-                    }
+                    changed |= TrackThresholdBreachLocked(
+                        rule: rule,
+                        pid: proc.Pid,
+                        startTimeUtc: proc.StartTimeUtc,
+                        entityName: proc.Name,
+                        value: val,
+                        cpuPercent: proc.CpuPercent,
+                        threadCount: proc.ThreadCount,
+                        childCount: proc.ChildCount,
+                        utcNow: utcNow,
+                        newlyTriggered: newlyTriggered,
+                        historyToInsert: historyToInsert);
                 }
             }
 
@@ -239,6 +201,143 @@ public sealed class AlertEvaluationEngine : IAlertEngine
 
         if (changed)
             StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private bool EvaluateNetworkRuleLocked(
+        AlertRule rule,
+        NetworkSnapshot? network,
+        DateTime utcNow,
+        List<ActiveAlert> newlyTriggered,
+        List<(TrackState Track, AlertHistoryEntry Entry)> historyToInsert,
+        List<(long HistoryId, DateTime ResolvedUtc, double PeakValue, string Status)> historyToResolve)
+    {
+        bool changed = false;
+        const int netPid = -1;
+        long netStartTicks = DateTime.UnixEpoch.Ticks;
+        var netKey = (rule.Id, netPid, netStartTicks);
+
+        double val = network is null
+            ? 0.0
+            : rule.Id == AlertRuleId.NetworkDownload
+                ? network.TotalDownloadMbps
+                : network.TotalUploadMbps;
+
+        if (_tracks.TryGetValue(netKey, out var existing) && (network is null || val <= rule.ThresholdValue))
+        {
+            if (existing.IsTriggered && existing.HistoryId is long hid)
+            {
+                int secs = (int)Math.Max(1, Math.Round((utcNow - existing.TriggeredUtc).TotalSeconds));
+                historyToResolve.Add((hid, utcNow, existing.PeakValue, $"cleared after {FormatDuration(secs)}"));
+                _cooldownUntilUtc[(rule.Id, existing.ProcessName)] = utcNow.AddSeconds(rule.CooldownSeconds);
+                changed = true;
+            }
+            _tracks.Remove(netKey);
+            return changed;
+        }
+
+        if (network is not null && val > rule.ThresholdValue)
+        {
+            string adapterName = string.IsNullOrWhiteSpace(network.PrimaryAdapterName)
+                ? "Network Interface"
+                : network.PrimaryAdapterName;
+
+            changed |= TrackThresholdBreachLocked(
+                rule: rule,
+                pid: netPid,
+                startTimeUtc: DateTime.UnixEpoch,
+                entityName: adapterName,
+                value: val,
+                cpuPercent: 0,
+                threadCount: 0,
+                childCount: 0,
+                utcNow: utcNow,
+                newlyTriggered: newlyTriggered,
+                historyToInsert: historyToInsert);
+        }
+
+        return changed;
+    }
+
+    private bool TrackThresholdBreachLocked(
+        AlertRule rule,
+        int pid,
+        DateTime startTimeUtc,
+        string entityName,
+        double value,
+        double cpuPercent,
+        int threadCount,
+        int childCount,
+        DateTime utcNow,
+        List<ActiveAlert> newlyTriggered,
+        List<(TrackState Track, AlertHistoryEntry Entry)> historyToInsert)
+    {
+        var entityKey = (rule.Id, pid, startTimeUtc.Ticks);
+        var suppressionKey = (rule.Id, entityName);
+        bool changed = false;
+
+        if (!_tracks.TryGetValue(entityKey, out var track))
+        {
+            if (_snoozedUntilUtc.ContainsKey(suppressionKey) || _cooldownUntilUtc.ContainsKey(suppressionKey))
+                return false;
+
+            track = new TrackState
+            {
+                Rule = rule,
+                Pid = pid,
+                StartTimeUtc = startTimeUtc,
+                ProcessName = entityName,
+                PendingSinceUtc = utcNow,
+                PeakValue = value,
+                CurrentValue = value,
+                CpuPercent = cpuPercent,
+                ThreadCount = threadCount,
+                ChildCount = childCount
+            };
+            _tracks[entityKey] = track;
+        }
+        else
+        {
+            track.Rule = rule;
+            track.CurrentValue = value;
+            track.PeakValue = Math.Max(track.PeakValue, value);
+            track.CpuPercent = cpuPercent;
+            track.ThreadCount = threadCount;
+            track.ChildCount = childCount;
+        }
+
+        double elapsed = (utcNow - track.PendingSinceUtc).TotalSeconds;
+        if (!track.IsTriggered && elapsed >= rule.SustainedSeconds)
+        {
+            if (_snoozedUntilUtc.ContainsKey(suppressionKey) || _cooldownUntilUtc.ContainsKey(suppressionKey))
+            {
+                _tracks.Remove(entityKey);
+                return false;
+            }
+
+            track.IsTriggered = true;
+            track.TriggeredUtc = utcNow;
+            newlyTriggered.Add(BuildActiveAlert(track, utcNow));
+            changed = true;
+
+            var histEntry = new AlertHistoryEntry(
+                Id: 0,
+                RuleId: rule.Id,
+                ProcessName: entityName,
+                Pid: pid,
+                PeakValue: Math.Round(track.PeakValue, 2),
+                ThresholdValue: rule.ThresholdValue,
+                SummaryText: BuildSummaryText(rule, entityName),
+                TriggeredUtc: utcNow,
+                ResolvedUtc: null,
+                ResolutionStatus: "active");
+            historyToInsert.Add((track, histEntry));
+        }
+        else if (track.IsTriggered)
+        {
+            changed = true;
+        }
+
+        return changed;
     }
 
     public async Task UpdateRuleAsync(AlertRule rule, CancellationToken cancellationToken = default)
@@ -356,6 +455,8 @@ public sealed class AlertEvaluationEngine : IAlertEngine
         AlertRuleId.Cpu => $"{processName} · CPU over {rule.ThresholdValue:0}% for {rule.SustainedSeconds} s",
         AlertRuleId.Memory => $"{processName} · RAM over {rule.ThresholdValue:0.#} GB",
         AlertRuleId.Disk => $"{processName} · Disk over {rule.ThresholdValue:0} MB/s",
+        AlertRuleId.NetworkDownload => $"{processName} · Download over {rule.ThresholdValue:0} Mbps",
+        AlertRuleId.NetworkUpload => $"{processName} · Upload over {rule.ThresholdValue:0} Mbps",
         _ => processName
     };
 
