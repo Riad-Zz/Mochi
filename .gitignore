@@ -13,7 +13,7 @@ artifacts/
 *.db-shm
 
 # Project planning, specs, and local tests excluded per repository rules
-plan.md
-srs.md
+docs/plan.md
+docs/srs.md
 tests/
 implementation/
