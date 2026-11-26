@@ -193,6 +193,8 @@ public sealed class SqliteAlertRepository : IAlertRepository
         "cpu" => AlertRuleId.Cpu,
         "memory" => AlertRuleId.Memory,
         "disk" => AlertRuleId.Disk,
+        "networkdownload" or "network_down" => AlertRuleId.NetworkDownload,
+        "networkupload" or "network_up" => AlertRuleId.NetworkUpload,
         _ => AlertRuleId.Cpu
     };
 
