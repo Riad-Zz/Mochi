@@ -27,6 +27,7 @@ public sealed partial class ProcessRowViewModel : ObservableObject
     [ObservableProperty] private DateTime _startTimeUtc;
     [ObservableProperty] private string _initial = "?";
     [ObservableProperty] private Brush _badgeBackground = BgBadgeBg;
+    [ObservableProperty] private ImageSource? _appIcon;
     [ObservableProperty] private string _name = string.Empty;
     [ObservableProperty] private string _executablePath = string.Empty;
     [ObservableProperty] private double _cpuPercent;
@@ -60,6 +61,10 @@ public sealed partial class ProcessRowViewModel : ObservableObject
     [ObservableProperty] private string _treeBranchText = string.Empty;
     [ObservableProperty] private string _descendantCountBadge = string.Empty;
     [ObservableProperty] private bool _hasDescendantBadge;
+
+    public bool HasAppIcon => AppIcon is not null;
+
+    partial void OnAppIconChanged(ImageSource? value) => OnPropertyChanged(nameof(HasAppIcon));
 
     public (int Pid, DateTime StartTimeUtc) Identity => (Pid, StartTimeUtc);
 

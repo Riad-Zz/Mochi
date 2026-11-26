@@ -54,10 +54,26 @@
 
                         <Border Width="22" Height="22" CornerRadius="4"
                                 Background="{Binding BadgeBackground}" Margin="0,0,10,0">
-                            <TextBlock Text="{Binding Initial}"
-                                       FontFamily="{StaticResource MonoFontFamily}" FontSize="11" FontWeight="SemiBold"
-                                       Foreground="{StaticResource TextPrimaryBrush}"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Grid>
+                                <TextBlock Text="{Binding Initial}"
+                                           FontFamily="{StaticResource MonoFontFamily}" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasAppIcon}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <Image Source="{Binding AppIcon}" Width="18" Height="18"
+                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                       Visibility="{Binding HasAppIcon, Converter={StaticResource BoolToVis}}" />
+                            </Grid>
                         </Border>
                         <TextBlock Text="{Binding Name}" Style="{StaticResource MonoValueText}"
                                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
@@ -422,10 +438,26 @@
 
                             <Border Grid.Column="0" Width="34" Height="34" CornerRadius="6"
                                     Background="{Binding SelectedProcess.BadgeBackground}" Margin="0,0,10,0">
-                                <TextBlock Text="{Binding SelectedProcess.Initial}"
-                                           FontFamily="{StaticResource MonoFontFamily}" FontSize="15" FontWeight="Bold"
-                                           Foreground="{StaticResource AccentDiskBrush}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Grid>
+                                    <TextBlock Text="{Binding SelectedProcess.Initial}"
+                                               FontFamily="{StaticResource MonoFontFamily}" FontSize="15" FontWeight="Bold"
+                                               Foreground="{StaticResource AccentDiskBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding SelectedProcess.HasAppIcon}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <Image Source="{Binding SelectedProcess.AppIcon}" Width="26" Height="26"
+                                           RenderOptions.BitmapScalingMode="HighQuality"
+                                           Visibility="{Binding SelectedProcess.HasAppIcon, Converter={StaticResource BoolToVis}}" />
+                                </Grid>
                             </Border>
 
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">

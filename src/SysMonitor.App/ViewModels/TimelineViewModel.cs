@@ -1,0 +1,567 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using LiveChartsCore;
+using LiveChartsCore.Defaults;
+using LiveChartsCore.SkiaSharpView;
+using LiveChartsCore.SkiaSharpView.Painting;
+using LiveChartsCore.SkiaSharpView.Painting.Effects;
+using Microsoft.Win32;
+using SkiaSharp;
+using SysMonitor.Core.Interfaces;
+using SysMonitor.Core.Models;
+
+namespace SysMonitor.App.ViewModels;
+
+public sealed partial class TimelineViewModel : ObservableObject
+{
+    private readonly ITimelineRepository _timelineRepository;
+    private readonly IHistoryRecorderService? _recorder;
+
+    private readonly ObservableCollection<DateTimePoint> _cpuPoints = new();
+    private readonly ObservableCollection<DateTimePoint> _ramPoints = new();
+    private readonly ObservableCollection<DateTimePoint> _diskPoints = new();
+    private readonly ObservableCollection<DateTimePoint> _gpuPoints = new();
+    private readonly ObservableCollection<DateTimePoint> _netPoints = new();
+    private readonly ObservableCollection<DateTimePoint> _batPoints = new();
+
+    private readonly ObservableCollection<double?> _compareDateAPoints = new();
+    private readonly ObservableCollection<double?> _compareDateBPoints = new();
+    private readonly ObservableCollection<string> _compareTimeLabels = new();
+
+    private readonly ObservableCollection<RectangularSection> _peakSections = new();
+    private IReadOnlyList<SystemEventEntry> _allLoadedEvents = Array.Empty<SystemEventEntry>();
+
+    [ObservableProperty] private TimelineTimeframe _selectedTimeframe = TimelineTimeframe.Day;
+    [ObservableProperty] private DateTime _referenceDateTime = DateTime.Today;
+    [ObservableProperty] private DateTime _customStartDate = DateTime.Today.AddDays(-3);
+    [ObservableProperty] private DateTime _customEndDate = DateTime.Today;
+    [ObservableProperty] private string _rangeHeaderText = string.Empty;
+
+    [ObservableProperty] private bool _showCpuSeries = true;
+    [ObservableProperty] private bool _showRamSeries = true;
+    [ObservableProperty] private bool _showDiskSeries = true;
+    [ObservableProperty] private bool _showGpuSeries;
+    [ObservableProperty] private bool _showNetSeries = true;
+    [ObservableProperty] private bool _showBatterySeries;
+
+    [ObservableProperty] private bool _isCompareMode;
+    [ObservableProperty] private DateTime _compareDateBTime = DateTime.Today.AddDays(-1);
+    [ObservableProperty] private string _compareCpuSummary = "—";
+    [ObservableProperty] private string _compareRamSummary = "—";
+    [ObservableProperty] private string _compareDiskSummary = "—";
+    [ObservableProperty] private string _compareNetSummary = "—";
+
+    [ObservableProperty] private SystemEventCategory _selectedEventFilter = SystemEventCategory.All;
+    [ObservableProperty] private PeakPeriodRow? _selectedPeakPeriod;
+    [ObservableProperty] private bool _hasPeakInspection;
+    [ObservableProperty] private string _peakInspectionTitle = string.Empty;
+    [ObservableProperty] private string _statusFeedback = string.Empty;
+    [ObservableProperty] private bool _hasStatusFeedback;
+    [ObservableProperty] private bool _hasNoSamples;
+
+    public TimelineViewModel(ITimelineRepository timelineRepository, IHistoryRecorderService? recorder = null)
+    {
+        _timelineRepository = timelineRepository;
+        _recorder = recorder;
+
+        MainSeries = BuildMainSeries();
+        MainXAxes = BuildMainXAxes();
+        MainYAxes = BuildMainYAxes();
+
+        CompareSeries = BuildCompareSeries();
+        CompareXAxes = BuildCompareXAxes();
+        CompareYAxes = BuildMainYAxes();
+
+        Sections = _peakSections;
+
+        _ = RefreshAsync();
+    }
+
+    public ISeries[] MainSeries { get; }
+    public Axis[] MainXAxes { get; }
+    public Axis[] MainYAxes { get; }
+    public ObservableCollection<RectangularSection> Sections { get; }
+
+    public ISeries[] CompareSeries { get; }
+    public Axis[] CompareXAxes { get; }
+    public Axis[] CompareYAxes { get; }
+
+    public ObservableCollection<MetricStatsSummary> MetricSummaries { get; } = new();
+    public ObservableCollection<PeakPeriodRow> PeakPeriods { get; } = new();
+    public ObservableCollection<TimelineEventRow> FilteredEvents { get; } = new();
+    public ObservableCollection<ProcessPeakSample> SelectedPeakCulprits { get; } = new();
+
+    public bool IsDaySelected { get => SelectedTimeframe == TimelineTimeframe.Day; set { if (value) SwitchTimeframe(TimelineTimeframe.Day); } }
+    public bool IsWeekSelected { get => SelectedTimeframe == TimelineTimeframe.Week; set { if (value) SwitchTimeframe(TimelineTimeframe.Week); } }
+    public bool IsMonthSelected { get => SelectedTimeframe == TimelineTimeframe.Month; set { if (value) SwitchTimeframe(TimelineTimeframe.Month); } }
+    public bool IsYearSelected { get => SelectedTimeframe == TimelineTimeframe.Year; set { if (value) SwitchTimeframe(TimelineTimeframe.Year); } }
+    public bool IsCustomSelected { get => SelectedTimeframe == TimelineTimeframe.Custom; set { if (value) SwitchTimeframe(TimelineTimeframe.Custom); } }
+
+    public bool IsEventFilterAll { get => SelectedEventFilter == SystemEventCategory.All; set { if (value) SetEventFilter(SystemEventCategory.All); } }
+    public bool IsEventFilterAlert { get => SelectedEventFilter == SystemEventCategory.Alert; set { if (value) SetEventFilter(SystemEventCategory.Alert); } }
+    public bool IsEventFilterPower { get => SelectedEventFilter == SystemEventCategory.PowerSession; set { if (value) SetEventFilter(SystemEventCategory.PowerSession); } }
+    public bool IsEventFilterNetwork { get => SelectedEventFilter == SystemEventCategory.Network; set { if (value) SetEventFilter(SystemEventCategory.Network); } }
+    public bool IsEventFilterBattery { get => SelectedEventFilter == SystemEventCategory.Battery; set { if (value) SetEventFilter(SystemEventCategory.Battery); } }
+    public bool IsEventFilterApps { get => SelectedEventFilter == SystemEventCategory.AppLaunch; set { if (value) SetEventFilter(SystemEventCategory.AppLaunch); } }
+
+    partial void OnReferenceDateTimeChanged(DateTime value) => _ = RefreshAsync();
+    partial void OnCompareDateBTimeChanged(DateTime value) { if (IsCompareMode) _ = RefreshComparisonAsync(); }
+    partial void OnIsCompareModeChanged(bool value) { if (value) _ = RefreshComparisonAsync(); }
+
+    partial void OnShowCpuSeriesChanged(bool value) => SetSeriesVisible(0, value);
+    partial void OnShowRamSeriesChanged(bool value) => SetSeriesVisible(1, value);
+    partial void OnShowDiskSeriesChanged(bool value) => SetSeriesVisible(2, value);
+    partial void OnShowGpuSeriesChanged(bool value) => SetSeriesVisible(3, value);
+    partial void OnShowNetSeriesChanged(bool value) => SetSeriesVisible(4, value);
+    partial void OnShowBatterySeriesChanged(bool value) => SetSeriesVisible(5, value);
+
+    private void SetSeriesVisible(int index, bool visible)
+    {
+        if (index < MainSeries.Length)
+            MainSeries[index].IsVisible = visible;
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync()
+    {
+        if (_recorder is not null)
+        {
+            try
+            {
+                await _recorder.FlushAsync();
+            }
+            catch
+            {
+                // Ignore transient flush lock.
+            }
+        }
+
+        (DateTime startUtc, DateTime endUtc, string label) = ResolveUtcBounds();
+        var result = await _timelineRepository.QueryTimelineAsync(startUtc, endUtc, SelectedTimeframe);
+
+        void ApplyUi()
+        {
+            RangeHeaderText = label;
+            HasNoSamples = result.Samples.Count == 0;
+
+            _cpuPoints.Clear();
+            _ramPoints.Clear();
+            _diskPoints.Clear();
+            _gpuPoints.Clear();
+            _netPoints.Clear();
+            _batPoints.Clear();
+
+            foreach (var s in result.Samples)
+            {
+                DateTime localTs = s.BucketUtc.ToLocalTime();
+                _cpuPoints.Add(new DateTimePoint(localTs, s.CpuAvg));
+                _ramPoints.Add(new DateTimePoint(localTs, s.RamAvg));
+                _diskPoints.Add(new DateTimePoint(localTs, Math.Round(s.DiskReadMbps + s.DiskWriteMbps, 2)));
+                _gpuPoints.Add(new DateTimePoint(localTs, s.GpuAvg));
+                _netPoints.Add(new DateTimePoint(localTs, Math.Round(s.NetRxMbps + s.NetTxMbps, 2)));
+                _batPoints.Add(new DateTimePoint(localTs, s.BatteryPercent));
+            }
+
+            _peakSections.Clear();
+            PeakPeriods.Clear();
+            foreach (var p in result.PeakPeriods)
+            {
+                DateTime sLocal = p.StartUtc.ToLocalTime();
+                DateTime eLocal = (p.EndUtc == p.StartUtc ? p.EndUtc.AddMinutes(1) : p.EndUtc).ToLocalTime();
+
+                _peakSections.Add(new RectangularSection
+                {
+                    Xi = sLocal.Ticks,
+                    Xj = eLocal.Ticks,
+                    Fill = new SolidColorPaint(SKColor.Parse("#22F59E0B"))
+                });
+
+                string windowStr = sLocal.Date == eLocal.Date
+                    ? $"{sLocal:HH:mm} – {eLocal:HH:mm}"
+                    : $"{sLocal:MMM dd HH:mm}";
+
+                PeakPeriods.Add(new PeakPeriodRow(windowStr, p.PrimaryMetric, p.SummaryText, p));
+            }
+
+            MetricSummaries.Clear();
+            foreach (var m in result.MetricSummaries)
+                MetricSummaries.Add(m);
+
+            _allLoadedEvents = result.Events;
+            ApplyEventFilter();
+
+            MainXAxes[0].MinLimit = null;
+            MainXAxes[0].MaxLimit = null;
+        }
+
+        if (Application.Current is { Dispatcher: { } dispatcher } && !dispatcher.CheckAccess())
+            await dispatcher.InvokeAsync(ApplyUi);
+        else
+            ApplyUi();
+
+        if (IsCompareMode)
+            await RefreshComparisonAsync();
+    }
+
+    [RelayCommand]
+    private async Task RefreshComparisonAsync()
+    {
+        DateOnly dateA = DateOnly.FromDateTime(ReferenceDateTime);
+        DateOnly dateB = DateOnly.FromDateTime(CompareDateBTime);
+
+        var cmp = await _timelineRepository.CompareDatesAsync(dateA, dateB);
+
+        void Apply()
+        {
+            CompareCpuSummary = $"{cmp.CpuAvgA:0.0}% vs {cmp.CpuAvgB:0.0}% ({FormatDelta(cmp.CpuAvgA - cmp.CpuAvgB, "%")})";
+            CompareRamSummary = $"{cmp.RamAvgA:0.0}% vs {cmp.RamAvgB:0.0}% ({FormatDelta(cmp.RamAvgA - cmp.RamAvgB, "%")})";
+            CompareDiskSummary = $"{cmp.DiskAvgA:0.0} vs {cmp.DiskAvgB:0.0} MB/s";
+            CompareNetSummary = $"{cmp.NetAvgA:0.0} vs {cmp.NetAvgB:0.0} Mbps";
+
+            _compareTimeLabels.Clear();
+            _compareDateAPoints.Clear();
+            _compareDateBPoints.Clear();
+
+            foreach (var pt in cmp.CpuSeries)
+            {
+                int mins = (int)pt.MinuteOfDay;
+                _compareTimeLabels.Add($"{mins / 60:00}:{mins % 60:00}");
+                _compareDateAPoints.Add(pt.DateAValue);
+                _compareDateBPoints.Add(pt.DateBValue);
+            }
+
+            if (CompareSeries.Length >= 2)
+            {
+                CompareSeries[0].Name = dateA.ToString("MMM dd");
+                CompareSeries[1].Name = dateB.ToString("MMM dd");
+            }
+        }
+
+        if (Application.Current is { Dispatcher: { } dispatcher } && !dispatcher.CheckAccess())
+            await dispatcher.InvokeAsync(Apply);
+        else
+            Apply();
+    }
+
+    [RelayCommand]
+    private void FocusPeakPeriod(PeakPeriodRow? row)
+    {
+        if (row is null)
+            return;
+
+        SelectedPeakPeriod = row;
+        HasPeakInspection = true;
+        PeakInspectionTitle = $"{row.WindowText} · {row.SummaryText}";
+
+        SelectedPeakCulprits.Clear();
+        foreach (var proc in row.Model.CulpritProcesses)
+            SelectedPeakCulprits.Add(proc);
+
+        DateTime zoomStart = row.Model.StartUtc.AddMinutes(-5).ToLocalTime();
+        DateTime zoomEnd = row.Model.EndUtc.AddMinutes(5).ToLocalTime();
+        MainXAxes[0].MinLimit = zoomStart.Ticks;
+        MainXAxes[0].MaxLimit = zoomEnd.Ticks;
+    }
+
+    [RelayCommand]
+    private void ResetZoom()
+    {
+        MainXAxes[0].MinLimit = null;
+        MainXAxes[0].MaxLimit = null;
+        HasPeakInspection = false;
+    }
+
+    [RelayCommand]
+    private void PreviousPeriod()
+    {
+        ReferenceDateTime = SelectedTimeframe switch
+        {
+            TimelineTimeframe.Day => ReferenceDateTime.AddDays(-1),
+            TimelineTimeframe.Week => ReferenceDateTime.AddDays(-7),
+            TimelineTimeframe.Month => ReferenceDateTime.AddMonths(-1),
+            TimelineTimeframe.Year => ReferenceDateTime.AddYears(-1),
+            _ => ReferenceDateTime.AddDays(-1)
+        };
+    }
+
+    [RelayCommand]
+    private void NextPeriod()
+    {
+        DateTime next = SelectedTimeframe switch
+        {
+            TimelineTimeframe.Day => ReferenceDateTime.AddDays(1),
+            TimelineTimeframe.Week => ReferenceDateTime.AddDays(7),
+            TimelineTimeframe.Month => ReferenceDateTime.AddMonths(1),
+            TimelineTimeframe.Year => ReferenceDateTime.AddYears(1),
+            _ => ReferenceDateTime.AddDays(1)
+        };
+
+        ReferenceDateTime = next > DateTime.Today ? DateTime.Today : next;
+    }
+
+    [RelayCommand]
+    private void JumpToday() => ReferenceDateTime = DateTime.Today;
+
+    [RelayCommand]
+    private async Task ExportCsvAsync()
+    {
+        var dialog = new SaveFileDialog
+        {
+            Filter = "CSV files (*.csv)|*.csv",
+            FileName = $"sysmonitor-timeline-{SelectedTimeframe.ToString().ToLowerInvariant()}-{ReferenceDateTime:yyyyMMdd}.csv",
+            Title = "Export Resource Timeline History"
+        };
+
+        if (dialog.ShowDialog() != true)
+            return;
+
+        var (startUtc, endUtc, _) = ResolveUtcBounds();
+        await _timelineRepository.ExportCsvAsync(startUtc, endUtc, SelectedTimeframe, dialog.FileName);
+        StatusFeedback = $"Exported timeline CSV to {Path.GetFileName(dialog.FileName)}";
+        HasStatusFeedback = true;
+    }
+
+    private void SwitchTimeframe(TimelineTimeframe tf)
+    {
+        if (SelectedTimeframe == tf)
+            return;
+
+        SelectedTimeframe = tf;
+        OnPropertyChanged(nameof(IsDaySelected));
+        OnPropertyChanged(nameof(IsWeekSelected));
+        OnPropertyChanged(nameof(IsMonthSelected));
+        OnPropertyChanged(nameof(IsYearSelected));
+        OnPropertyChanged(nameof(IsCustomSelected));
+        _ = RefreshAsync();
+    }
+
+    private void SetEventFilter(SystemEventCategory category)
+    {
+        SelectedEventFilter = category;
+        OnPropertyChanged(nameof(IsEventFilterAll));
+        OnPropertyChanged(nameof(IsEventFilterAlert));
+        OnPropertyChanged(nameof(IsEventFilterPower));
+        OnPropertyChanged(nameof(IsEventFilterNetwork));
+        OnPropertyChanged(nameof(IsEventFilterBattery));
+        OnPropertyChanged(nameof(IsEventFilterApps));
+        ApplyEventFilter();
+    }
+
+    private void ApplyEventFilter()
+    {
+        FilteredEvents.Clear();
+        IEnumerable<SystemEventEntry> query = SelectedEventFilter == SystemEventCategory.All
+            ? _allLoadedEvents
+            : _allLoadedEvents.Where(e => e.Category == SelectedEventFilter);
+
+        foreach (var e in query.Take(120))
+        {
+            Brush sevBrush = e.Severity switch
+            {
+                SystemEventSeverity.Critical => new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44)),
+                SystemEventSeverity.Warning => new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B)),
+                _ => new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8))
+            };
+
+            FilteredEvents.Add(new TimelineEventRow(
+                TimeText: e.OccurredUtc.ToLocalTime().ToString("MMM dd HH:mm:ss", CultureInfo.InvariantCulture),
+                CategoryText: e.Category.ToString().ToUpperInvariant(),
+                Title: e.Title,
+                Detail: e.Detail ?? string.Empty,
+                SeverityBrush: sevBrush));
+        }
+    }
+
+    private (DateTime StartUtc, DateTime EndUtc, string Label) ResolveUtcBounds()
+    {
+        DateTime refDay = ReferenceDateTime.Date;
+        return SelectedTimeframe switch
+        {
+            TimelineTimeframe.Week => (
+                refDay.AddDays(-6).ToUniversalTime(),
+                refDay.AddDays(1).AddTicks(-1).ToUniversalTime(),
+                $"{refDay.AddDays(-6):MMM d} – {refDay:MMM d, yyyy}"),
+            TimelineTimeframe.Month => (
+                new DateTime(refDay.Year, refDay.Month, 1).ToUniversalTime(),
+                new DateTime(refDay.Year, refDay.Month, DateTime.DaysInMonth(refDay.Year, refDay.Month)).AddDays(1).AddTicks(-1).ToUniversalTime(),
+                refDay.ToString("MMMM yyyy", CultureInfo.InvariantCulture)),
+            TimelineTimeframe.Year => (
+                new DateTime(refDay.Year, 1, 1).ToUniversalTime(),
+                new DateTime(refDay.Year, 12, 31).AddDays(1).AddTicks(-1).ToUniversalTime(),
+                refDay.Year.ToString(CultureInfo.InvariantCulture)),
+            TimelineTimeframe.Custom => (
+                (CustomStartDate <= CustomEndDate ? CustomStartDate : CustomEndDate).Date.ToUniversalTime(),
+                (CustomStartDate <= CustomEndDate ? CustomEndDate : CustomStartDate).Date.AddDays(1).AddTicks(-1).ToUniversalTime(),
+                $"{CustomStartDate:MMM d} – {CustomEndDate:MMM d, yyyy}"),
+            _ => (
+                refDay.ToUniversalTime(),
+                refDay.AddDays(1).AddTicks(-1).ToUniversalTime(),
+                refDay.ToString("ddd, MMM d, yyyy", CultureInfo.InvariantCulture))
+        };
+    }
+
+    private static string FormatDelta(double diff, string unit)
+        => diff >= 0 ? $"+{diff:0.0}{unit}" : $"{diff:0.0}{unit}";
+
+    private ISeries[] BuildMainSeries()
+    {
+        return new ISeries[]
+        {
+            new LineSeries<DateTimePoint>
+            {
+                Name = "CPU %",
+                Values = _cpuPoints,
+                Stroke = new SolidColorPaint(SKColor.Parse("#F97316"), 2.0f),
+                Fill = null,
+                GeometrySize = 0,
+                LineSmoothness = 0.2,
+                IsVisible = ShowCpuSeries,
+                AnimationsSpeed = TimeSpan.Zero
+            },
+            new LineSeries<DateTimePoint>
+            {
+                Name = "RAM %",
+                Values = _ramPoints,
+                Stroke = new SolidColorPaint(SKColor.Parse("#38BDF8"), 2.0f),
+                Fill = null,
+                GeometrySize = 0,
+                LineSmoothness = 0.2,
+                IsVisible = ShowRamSeries,
+                AnimationsSpeed = TimeSpan.Zero
+            },
+            new LineSeries<DateTimePoint>
+            {
+                Name = "Disk MB/s",
+                Values = _diskPoints,
+                Stroke = new SolidColorPaint(SKColor.Parse("#A3E635"), 1.8f),
+                Fill = null,
+                GeometrySize = 0,
+                LineSmoothness = 0.2,
+                IsVisible = ShowDiskSeries,
+                AnimationsSpeed = TimeSpan.Zero
+            },
+            new LineSeries<DateTimePoint>
+            {
+                Name = "GPU %",
+                Values = _gpuPoints,
+                Stroke = new SolidColorPaint(SKColor.Parse("#A78BFA"), 1.8f),
+                Fill = null,
+                GeometrySize = 0,
+                LineSmoothness = 0.2,
+                IsVisible = ShowGpuSeries,
+                AnimationsSpeed = TimeSpan.Zero
+            },
+            new LineSeries<DateTimePoint>
+            {
+                Name = "Net Mbps",
+                Values = _netPoints,
+                Stroke = new SolidColorPaint(SKColor.Parse("#2DD4BF"), 1.8f),
+                Fill = null,
+                GeometrySize = 0,
+                LineSmoothness = 0.2,
+                IsVisible = ShowNetSeries,
+                AnimationsSpeed = TimeSpan.Zero
+            },
+            new LineSeries<DateTimePoint>
+            {
+                Name = "Battery %",
+                Values = _batPoints,
+                Stroke = new SolidColorPaint(SKColor.Parse("#FBBF24"), 1.6f),
+                Fill = null,
+                GeometrySize = 0,
+                LineSmoothness = 0.1,
+                IsVisible = ShowBatterySeries,
+                AnimationsSpeed = TimeSpan.Zero
+            }
+        };
+    }
+
+    private ISeries[] BuildCompareSeries()
+    {
+        return new ISeries[]
+        {
+            new LineSeries<double?>
+            {
+                Name = "Date A",
+                Values = _compareDateAPoints,
+                Stroke = new SolidColorPaint(SKColor.Parse("#F97316"), 2.0f),
+                Fill = null,
+                GeometrySize = 0,
+                AnimationsSpeed = TimeSpan.Zero
+            },
+            new LineSeries<double?>
+            {
+                Name = "Date B",
+                Values = _compareDateBPoints,
+                Stroke = new SolidColorPaint(SKColor.Parse("#38BDF8"), 2.0f) { PathEffect = new DashEffect(new float[] { 4, 4 }) },
+                Fill = null,
+                GeometrySize = 0,
+                AnimationsSpeed = TimeSpan.Zero
+            }
+        };
+    }
+
+    private Axis[] BuildMainXAxes()
+    {
+        return new[]
+        {
+            new DateTimeAxis(TimeSpan.FromMinutes(15), dt =>
+                SelectedTimeframe is TimelineTimeframe.Month or TimelineTimeframe.Year
+                    ? dt.ToString("MMM dd", CultureInfo.InvariantCulture)
+                    : dt.ToString("HH:mm", CultureInfo.InvariantCulture))
+            {
+                LabelsPaint = new SolidColorPaint(SKColor.Parse("#6B7280")) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") },
+                TextSize = 10.5,
+                SeparatorsPaint = new SolidColorPaint(SKColor.Parse("#1F2228"), 1) { PathEffect = new DashEffect(new float[] { 2, 4 }) }
+            }
+        };
+    }
+
+    private Axis[] BuildCompareXAxes()
+    {
+        return new[]
+        {
+            new Axis
+            {
+                Labels = _compareTimeLabels,
+                MinStep = 8,
+                LabelsPaint = new SolidColorPaint(SKColor.Parse("#6B7280")) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") },
+                TextSize = 10.5,
+                SeparatorsPaint = null
+            }
+        };
+    }
+
+    private static Axis[] BuildMainYAxes()
+    {
+        return new[]
+        {
+            new Axis
+            {
+                MinLimit = 0,
+                LabelsPaint = new SolidColorPaint(SKColor.Parse("#6B7280")) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") },
+                TextSize = 10.5,
+                SeparatorsPaint = new SolidColorPaint(SKColor.Parse("#24262B"), 1) { PathEffect = new DashEffect(new float[] { 2, 4 }) }
+            }
+        };
+    }
+}
+
+public sealed record PeakPeriodRow(
+    string WindowText,
+    string MetricName,
+    string SummaryText,
+    PeakPeriodInfo Model);
+
+public sealed record TimelineEventRow(
+    string TimeText,
+    string CategoryText,
+    string Title,
+    string Detail,
+    Brush SeverityBrush);
+

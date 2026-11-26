@@ -13,7 +13,8 @@ public enum UtilitiesSubTab
 {
     Startup,
     Cleaner,
-    Thermals
+    Thermals,
+    Monitors
 }
 
 public sealed partial class UtilitiesViewModel : ObservableObject
@@ -25,15 +26,36 @@ public sealed partial class UtilitiesViewModel : ObservableObject
     private readonly IThermalSensorService _thermalService;
     private readonly ISettingsRepository _settingsRepository;
     private readonly INavigationService _navigationService;
+    private readonly IMiniMonitorController? _miniMonitorController;
+    private readonly ITrayMonitorService? _trayService;
 
     private IReadOnlyList<StartupEntry> _allStartupEntries = Array.Empty<StartupEntry>();
     private IReadOnlyList<TempFileCandidate> _lastScannedCandidates = Array.Empty<TempFileCandidate>();
     private bool _suppressTraySave;
+    private bool _suppressMonitorSave;
 
     [ObservableProperty] private UtilitiesSubTab _selectedTab = UtilitiesSubTab.Startup;
 
     // Tray Setting
     [ObservableProperty] private bool _minimizeToTray = true;
+    [ObservableProperty] private TrayIconMode _selectedTrayIconMode = TrayIconMode.Brand;
+
+    // Floating Mini Monitor Settings
+    [ObservableProperty] private bool _miniEnabled;
+    [ObservableProperty] private bool _miniAlwaysOnTop = true;
+    [ObservableProperty] private bool _miniCompactMode;
+    [ObservableProperty] private bool _miniHideLabels;
+    [ObservableProperty] private bool _miniClickThrough;
+    [ObservableProperty] private bool _miniOpenDashboardOnClick = true;
+    [ObservableProperty] private double _miniOpacity = 0.92;
+    [ObservableProperty] private int _miniRefreshMs = 1000;
+    [ObservableProperty] private bool _miniShowCpu = true;
+    [ObservableProperty] private bool _miniShowRam = true;
+    [ObservableProperty] private bool _miniShowDisk = true;
+    [ObservableProperty] private bool _miniShowGpu;
+    [ObservableProperty] private bool _miniShowNetDown = true;
+    [ObservableProperty] private bool _miniShowNetUp = true;
+    [ObservableProperty] private bool _miniShowBattery = true;
 
     // Startup Manager
     [ObservableProperty] private string _startupSearchText = string.Empty;
@@ -60,16 +82,35 @@ public sealed partial class UtilitiesViewModel : ObservableObject
         ITempCleanerService tempCleanerService,
         IThermalSensorService thermalService,
         ISettingsRepository settingsRepository,
-        INavigationService navigationService)
+        INavigationService navigationService,
+        IMiniMonitorController? miniMonitorController = null,
+        ITrayMonitorService? trayService = null)
     {
         _startupService = startupService;
         _tempCleanerService = tempCleanerService;
         _thermalService = thermalService;
         _settingsRepository = settingsRepository;
         _navigationService = navigationService;
+        _miniMonitorController = miniMonitorController;
+        _trayService = trayService;
+
+        if (_miniMonitorController is not null)
+        {
+            _miniMonitorController.ConfigChanged += (_, cfg) => SyncMiniConfigToUi(cfg);
+            SyncMiniConfigToUi(_miniMonitorController.CurrentConfig);
+        }
+
+        if (_trayService is not null)
+        {
+            _trayService.IconModeChanged += (_, mode) => SyncTrayModeToUi(mode);
+            SyncTrayModeToUi(_trayService.IconMode);
+        }
 
         _ = LoadInitialDataAsync();
     }
+
+    public int[] MiniRefreshOptions { get; } = [500, 1000, 2000, 5000];
+    public TrayIconMode[] TrayIconModes { get; } = [TrayIconMode.Brand, TrayIconMode.CpuPercent, TrayIconMode.RamPercent];
 
     public ObservableCollection<StartupEntryRowViewModel> StartupEntries { get; } = new();
     public ObservableCollection<FileLockRowViewModel> LockedFiles { get; } = new();
@@ -93,6 +134,12 @@ public sealed partial class UtilitiesViewModel : ObservableObject
         set { if (value) SwitchTab(UtilitiesSubTab.Thermals); }
     }
 
+    public bool IsMonitorsTab
+    {
+        get => SelectedTab == UtilitiesSubTab.Monitors;
+        set { if (value) SwitchTab(UtilitiesSubTab.Monitors); }
+    }
+
     partial void OnStartupSearchTextChanged(string value) => ApplyStartupFilter();
 
     partial void OnMinimizeToTrayChanged(bool value)
@@ -103,12 +150,104 @@ public sealed partial class UtilitiesViewModel : ObservableObject
         _ = _settingsRepository.SetAsync(MinimizeToTraySettingKey, value ? "true" : "false");
     }
 
+    partial void OnSelectedTrayIconModeChanged(TrayIconMode value)
+    {
+        if (_suppressMonitorSave || _trayService is null)
+            return;
+
+        _ = _trayService.SetIconModeAsync(value);
+    }
+
+    partial void OnMiniEnabledChanged(bool value) => _ = PushMiniConfigAsync();
+    partial void OnMiniAlwaysOnTopChanged(bool value) => _ = PushMiniConfigAsync();
+    partial void OnMiniCompactModeChanged(bool value) => _ = PushMiniConfigAsync();
+    partial void OnMiniHideLabelsChanged(bool value) => _ = PushMiniConfigAsync();
+    partial void OnMiniClickThroughChanged(bool value) => _ = PushMiniConfigAsync();
+    partial void OnMiniOpenDashboardOnClickChanged(bool value) => _ = PushMiniConfigAsync();
+    partial void OnMiniOpacityChanged(double value) => _ = PushMiniConfigAsync();
+    partial void OnMiniRefreshMsChanged(int value) => _ = PushMiniConfigAsync();
+    partial void OnMiniShowCpuChanged(bool value) => _ = PushMiniConfigAsync();
+    partial void OnMiniShowRamChanged(bool value) => _ = PushMiniConfigAsync();
+    partial void OnMiniShowDiskChanged(bool value) => _ = PushMiniConfigAsync();
+    partial void OnMiniShowGpuChanged(bool value) => _ = PushMiniConfigAsync();
+    partial void OnMiniShowNetDownChanged(bool value) => _ = PushMiniConfigAsync();
+    partial void OnMiniShowNetUpChanged(bool value) => _ = PushMiniConfigAsync();
+    partial void OnMiniShowBatteryChanged(bool value) => _ = PushMiniConfigAsync();
+
+    [RelayCommand]
+    private async Task RestoreMiniDefaultsAsync()
+    {
+        if (_miniMonitorController is not null)
+            await _miniMonitorController.RestoreDefaultBoundsAsync();
+    }
+
+    private void SyncTrayModeToUi(TrayIconMode mode)
+    {
+        _suppressMonitorSave = true;
+        SelectedTrayIconMode = mode;
+        _suppressMonitorSave = false;
+    }
+
+    private void SyncMiniConfigToUi(MiniMonitorConfig cfg)
+    {
+        _suppressMonitorSave = true;
+        try
+        {
+            MiniEnabled = cfg.IsEnabled;
+            MiniAlwaysOnTop = cfg.AlwaysOnTop;
+            MiniCompactMode = cfg.CompactMode;
+            MiniHideLabels = cfg.HideLabels;
+            MiniClickThrough = cfg.ClickThrough;
+            MiniOpenDashboardOnClick = cfg.OpenDashboardOnClick;
+            MiniOpacity = cfg.Opacity;
+            MiniRefreshMs = cfg.RefreshIntervalMs;
+            MiniShowCpu = cfg.ShowCpu;
+            MiniShowRam = cfg.ShowRam;
+            MiniShowDisk = cfg.ShowDisk;
+            MiniShowGpu = cfg.ShowGpu;
+            MiniShowNetDown = cfg.ShowNetDown;
+            MiniShowNetUp = cfg.ShowNetUp;
+            MiniShowBattery = cfg.ShowBattery;
+        }
+        finally
+        {
+            _suppressMonitorSave = false;
+        }
+    }
+
+    private async Task PushMiniConfigAsync()
+    {
+        if (_suppressMonitorSave || _miniMonitorController is null)
+            return;
+
+        var curr = _miniMonitorController.CurrentConfig;
+        await _miniMonitorController.UpdateConfigAsync(curr with
+        {
+            IsEnabled = MiniEnabled,
+            AlwaysOnTop = MiniAlwaysOnTop,
+            CompactMode = MiniCompactMode,
+            HideLabels = MiniHideLabels,
+            ClickThrough = MiniClickThrough,
+            OpenDashboardOnClick = MiniOpenDashboardOnClick,
+            Opacity = MiniOpacity,
+            RefreshIntervalMs = MiniRefreshMs,
+            ShowCpu = MiniShowCpu,
+            ShowRam = MiniShowRam,
+            ShowDisk = MiniShowDisk,
+            ShowGpu = MiniShowGpu,
+            ShowNetDown = MiniShowNetDown,
+            ShowNetUp = MiniShowNetUp,
+            ShowBattery = MiniShowBattery
+        });
+    }
+
     private void SwitchTab(UtilitiesSubTab tab)
     {
         SelectedTab = tab;
         OnPropertyChanged(nameof(IsStartupTab));
         OnPropertyChanged(nameof(IsCleanerTab));
         OnPropertyChanged(nameof(IsThermalsTab));
+        OnPropertyChanged(nameof(IsMonitorsTab));
 
         if (tab == UtilitiesSubTab.Thermals)
             _ = RefreshThermalsAsync();

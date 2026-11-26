@@ -19,6 +19,7 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
 {
     private readonly ITelemetryCoordinator _telemetry;
     private readonly INavigationService _navigationService;
+    private readonly IProcessIconProvider? _iconProvider;
 
     private readonly ObservableCollection<ObservableValue> _cpuPoints = new();
     private readonly ObservableCollection<ObservableValue> _ramPoints = new();
@@ -78,6 +79,35 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _diskThroughputDisplay = "R 0.0 · W 0.0 MB/s";
 
+    // Network Summary Card
+    [ObservableProperty]
+    private string _netAdapterMetadata = "No active connection";
+
+    [ObservableProperty]
+    private string _netDownDisplay = "0.0 Mbps";
+
+    [ObservableProperty]
+    private string _netUpDisplay = "0.0 Mbps";
+
+    [ObservableProperty]
+    private string _netSessionDisplay = "Session ↓ 0 MB · ↑ 0 MB";
+
+    [ObservableProperty]
+    private double _netUtilizationMeter;
+
+    // Battery Summary Card (shown on battery-equipped devices)
+    [ObservableProperty]
+    private bool _hasBattery;
+
+    [ObservableProperty]
+    private double _batteryPercent;
+
+    [ObservableProperty]
+    private string _batteryPercentDisplay = "—";
+
+    [ObservableProperty]
+    private string _batteryMetadataDisplay = string.Empty;
+
     private readonly IAlertEngine? _alertEngine;
     private ActiveAlert? _spotlightAlert;
 
@@ -90,20 +120,26 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _activeAlertDescription = string.Empty;
 
+    [ObservableProperty]
+    private string _activeAlertActionLabel = "Inspect process →";
+
     public DashboardViewModel(
         ITelemetryCoordinator telemetry,
         INavigationService navigationService,
-        IAlertEngine? alertEngine = null)
+        IAlertEngine? alertEngine = null,
+        IProcessIconProvider? iconProvider = null)
     {
         _telemetry = telemetry;
         _navigationService = navigationService;
         _alertEngine = alertEngine;
+        _iconProvider = iconProvider;
 
         Series = BuildSeries();
         XAxes = BuildXAxes();
         YAxes = BuildYAxes();
 
         _telemetry.SnapshotReceived += OnSnapshotReceived;
+        _telemetry.FrameReceived += OnFrameReceived;
         if (_alertEngine is not null)
         {
             _alertEngine.StateChanged += OnAlertStateChanged;
@@ -111,16 +147,39 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         }
 
         RebuildChartFromHistory();
-        if (_telemetry.LatestSnapshot is { } current)
+        if (_telemetry.LatestFrame is { } frame)
+        {
+            ApplySnapshot(frame.System, appendPoint: false);
+            if (frame.Network is not null)
+                ApplyNetworkSnapshot(frame.Network);
+            if (frame.Battery is not null)
+                ApplyBatterySnapshot(frame.Battery);
+        }
+        else if (_telemetry.LatestSnapshot is { } current)
+        {
             ApplySnapshot(current, appendPoint: false);
+        }
     }
 
     [RelayCommand]
     private void InspectActiveAlert()
     {
-        if (_spotlightAlert is { } alert)
+        if (_spotlightAlert is not { } alert)
+            return;
+
+        if (alert.RuleId is AlertRuleId.NetworkDownload or AlertRuleId.NetworkUpload)
+            _navigationService.Navigate(AppRoute.Network);
+        else
             _navigationService.NavigateToProcess(alert.Pid, alert.ProcessStartTimeUtc);
     }
+
+    [RelayCommand]
+    private void OpenNetworkMonitor()
+        => _navigationService.Navigate(AppRoute.Network);
+
+    [RelayCommand]
+    private void OpenBatteryMonitor()
+        => _navigationService.Navigate(AppRoute.Battery);
 
     private void OnAlertStateChanged(object? sender, EventArgs e)
     {
@@ -139,6 +198,7 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         {
             ActiveAlertTitle = string.Empty;
             ActiveAlertDescription = string.Empty;
+            ActiveAlertActionLabel = "Inspect process →";
             return;
         }
 
@@ -147,8 +207,13 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
             AlertRuleId.Cpu => "CPU THRESHOLD",
             AlertRuleId.Memory => "RAM THRESHOLD",
             AlertRuleId.Disk => "DISK THRESHOLD",
+            AlertRuleId.NetworkDownload or AlertRuleId.NetworkUpload => "NETWORK THRESHOLD",
             _ => "RESOURCE THRESHOLD"
         };
+
+        ActiveAlertActionLabel = alert.RuleId is AlertRuleId.NetworkDownload or AlertRuleId.NetworkUpload
+            ? "Open Network →"
+            : "Inspect process →";
 
         ActiveAlertTitle = $"ALERT · {metricTag}";
         ActiveAlertDescription = alert.RuleId switch
@@ -156,6 +221,8 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
             AlertRuleId.Cpu => $"{alert.ProcessName} has held {alert.CurrentValue:0.0}% CPU for {alert.SecondsOverLimit} s (limit {alert.ThresholdValue:0}%).",
             AlertRuleId.Memory => $"{alert.ProcessName} has held {alert.CurrentValue:0.0} GB for {alert.SecondsOverLimit} s (limit {alert.ThresholdValue:0.#} GB).",
             AlertRuleId.Disk => $"{alert.ProcessName} has averaged {alert.CurrentValue:0.0} MB/s for {alert.SecondsOverLimit} s (limit {alert.ThresholdValue:0} MB/s).",
+            AlertRuleId.NetworkDownload => $"{alert.ProcessName} sustained ↓ {alert.CurrentValue:0.0} Mbps for {alert.SecondsOverLimit} s (limit {alert.ThresholdValue:0} Mbps).",
+            AlertRuleId.NetworkUpload => $"{alert.ProcessName} sustained ↑ {alert.CurrentValue:0.0} Mbps for {alert.SecondsOverLimit} s (limit {alert.ThresholdValue:0} Mbps).",
             _ => alert.ProcessName
         };
     }
@@ -343,6 +410,64 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         }
     }
 
+    private void OnFrameReceived(object? sender, TelemetryFrame frame)
+    {
+        void Apply()
+        {
+            if (frame.Network is not null)
+                ApplyNetworkSnapshot(frame.Network);
+            if (frame.Battery is not null)
+                ApplyBatterySnapshot(frame.Battery);
+        }
+
+        if (frame.Network is null && frame.Battery is null)
+            return;
+
+        if (Application.Current is { Dispatcher: { } dispatcher } && !dispatcher.CheckAccess())
+            dispatcher.BeginInvoke(Apply);
+        else
+            Apply();
+    }
+
+    private void ApplyBatterySnapshot(BatterySnapshot bat)
+    {
+        HasBattery = bat.IsBatteryPresent;
+        if (!bat.IsBatteryPresent)
+            return;
+
+        BatteryPercent = bat.ChargePercent ?? 0;
+        BatteryPercentDisplay = bat.ChargePercent.HasValue ? $"{bat.ChargePercent.Value}%" : "—";
+        BatteryMetadataDisplay = bat.AcOnline
+            ? (bat.PowerState == BatteryPowerState.Charging ? "Charging" : "AC Online")
+            : bat.EstimatedRemaining.HasValue
+                ? $"{(int)bat.EstimatedRemaining.Value.TotalHours}h {bat.EstimatedRemaining.Value.Minutes:D2}m left"
+                : "On Battery";
+    }
+
+    private void ApplyNetworkSnapshot(NetworkSnapshot net)
+    {
+        var primary = net.Adapters.FirstOrDefault(a => a.IsPrimaryActive);
+        NetAdapterMetadata = primary is not null
+            ? $"{primary.Name} · {primary.InterfaceType}"
+            : net.PrimaryAdapterName ?? "No active connection";
+
+        NetDownDisplay = $"{net.TotalDownloadMbps:0.0} Mbps";
+        NetUpDisplay = $"{net.TotalUploadMbps:0.0} Mbps";
+        NetSessionDisplay = $"Session ↓ {FormatNetBytes(net.SessionDownloadedBytes)} · ↑ {FormatNetBytes(net.SessionUploadedBytes)}";
+
+        double linkMbps = primary is { LinkSpeedBitsPerSec: > 0 }
+            ? primary.LinkSpeedBitsPerSec / 1_000_000.0
+            : 100.0;
+        NetUtilizationMeter = Math.Clamp((net.TotalDownloadMbps + net.TotalUploadMbps) / Math.Max(1.0, linkMbps) * 100.0, 0.0, 100.0);
+    }
+
+    private static string FormatNetBytes(long bytes)
+    {
+        const double mb = 1024.0 * 1024.0;
+        const double gb = mb * 1024.0;
+        return bytes >= gb ? $"{bytes / gb:0.00} GB" : $"{bytes / mb:0.0} MB";
+    }
+
     private void RebuildChartFromHistory()
     {
         int capacity = (int)SelectedWindow;
@@ -444,17 +569,48 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         {
             TopProcesses.Clear();
             for (int i = 0; i < processes.Count; i++)
-                TopProcesses.Add(new TopProcessItemViewModel(processes[i], ProcessBadgePalette[i % ProcessBadgePalette.Length]));
+            {
+                var item = new TopProcessItemViewModel(processes[i], ProcessBadgePalette[i % ProcessBadgePalette.Length]);
+                TopProcesses.Add(item);
+                AssignTopProcessIcon(item, processes[i].ExecutablePath);
+            }
             return;
         }
 
         for (int i = 0; i < processes.Count; i++)
+        {
             TopProcesses[i].UpdateFrom(processes[i], ProcessBadgePalette[i % ProcessBadgePalette.Length]);
+            AssignTopProcessIcon(TopProcesses[i], processes[i].ExecutablePath);
+        }
+    }
+
+    private void AssignTopProcessIcon(TopProcessItemViewModel row, string? executablePath)
+    {
+        if (_iconProvider is null || string.IsNullOrWhiteSpace(executablePath))
+            return;
+
+        if (string.Equals(row.LastIconPath, executablePath, StringComparison.OrdinalIgnoreCase) && row.AppIcon is not null)
+            return;
+
+        row.LastIconPath = executablePath;
+        if (_iconProvider.TryGetCached(executablePath, out var cached))
+        {
+            row.AppIcon = cached;
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            var icon = await _iconProvider.GetIconAsync(executablePath).ConfigureAwait(false);
+            if (icon is not null && string.Equals(row.LastIconPath, executablePath, StringComparison.OrdinalIgnoreCase))
+                Application.Current?.Dispatcher.BeginInvoke(() => row.AppIcon = icon);
+        });
     }
 
     public void Dispose()
     {
         _telemetry.SnapshotReceived -= OnSnapshotReceived;
+        _telemetry.FrameReceived -= OnFrameReceived;
         if (_alertEngine is not null)
             _alertEngine.StateChanged -= OnAlertStateChanged;
     }
@@ -493,6 +649,7 @@ public sealed partial class TopProcessItemViewModel : ObservableObject
 {
     [ObservableProperty] private string _initial = "P";
     [ObservableProperty] private Brush _badgeBackground = Brushes.Gray;
+    [ObservableProperty] private ImageSource? _appIcon;
     [ObservableProperty] private string _name = string.Empty;
     [ObservableProperty] private int _pid;
     [ObservableProperty] private double _cpuPercent;
@@ -501,6 +658,10 @@ public sealed partial class TopProcessItemViewModel : ObservableObject
     [ObservableProperty] private bool _isRamHot;
     [ObservableProperty] private string _diskText = "0.0 MB/s";
     [ObservableProperty] private bool _isDiskHot;
+
+    internal string? LastIconPath { get; set; }
+    public bool HasAppIcon => AppIcon is not null;
+    partial void OnAppIconChanged(ImageSource? value) => OnPropertyChanged(nameof(HasAppIcon));
 
     public TopProcessItemViewModel(ProcessSummary summary, Brush badgeBackground)
     {

@@ -202,11 +202,27 @@
                                                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                                                     <Border Width="22" Height="22" CornerRadius="4"
                                                             Background="{Binding BadgeBackground}" Margin="0,0,10,0">
-                                                        <TextBlock Text="{Binding Initial}"
-                                                                   FontFamily="{StaticResource MonoFontFamily}"
-                                                                   FontSize="11" FontWeight="SemiBold"
-                                                                   Foreground="{StaticResource TextPrimaryBrush}"
-                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        <Grid>
+                                                            <TextBlock Text="{Binding Initial}"
+                                                                       FontFamily="{StaticResource MonoFontFamily}"
+                                                                       FontSize="11" FontWeight="SemiBold"
+                                                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding HasAppIcon}" Value="True">
+                                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                            <Image Source="{Binding AppIcon}" Width="18" Height="18"
+                                                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                                                   Visibility="{Binding HasAppIcon, Converter={StaticResource BoolToVis}}" />
+                                                        </Grid>
                                                     </Border>
                                                     <TextBlock Text="{Binding Name}" Style="{StaticResource MonoValueText}"
                                                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
@@ -339,6 +355,67 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- NETWORK KPI Card -->
+                    <Border Style="{StaticResource TelemetryCardBorder}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="7" Height="7" CornerRadius="1" Background="{StaticResource AccentRamBrush}" Margin="0,0,7,0" />
+                                    <TextBlock Text="NETWORK" Style="{StaticResource MonoMutedText}" FontSize="11.5" />
+                                </StackPanel>
+                                <Button Command="{Binding OpenNetworkMonitorCommand}" HorizontalAlignment="Right"
+                                        Cursor="Hand" Background="Transparent" BorderThickness="0" Padding="0">
+                                    <TextBlock Text="{Binding NetAdapterMetadata}" Style="{StaticResource MonoMutedText}" />
+                                </Button>
+                            </Grid>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="DOWN" Style="{StaticResource MonoMutedText}" FontSize="10" />
+                                    <TextBlock Text="{Binding NetDownDisplay}" Style="{StaticResource MonoValueText}"
+                                               FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentRamBrush}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="UP" Style="{StaticResource MonoMutedText}" FontSize="10" />
+                                    <TextBlock Text="{Binding NetUpDisplay}" Style="{StaticResource MonoValueText}"
+                                               FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentCpuBrush}" />
+                                </StackPanel>
+                            </Grid>
+                            <controls:SegmentedMeter Height="9" SegmentCount="38"
+                                                     Value="{Binding NetUtilizationMeter}" Maximum="100"
+                                                     ActiveBrush="{StaticResource AccentRamBrush}"
+                                                     InactiveBrush="{StaticResource MeterInactiveBrush}" Margin="0,0,0,6" />
+                            <TextBlock Text="{Binding NetSessionDisplay}" Style="{StaticResource MonoMutedText}" FontSize="10.5" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- BATTERY KPI Card (visible on laptops/UPS with batteries) -->
+                    <Border Style="{StaticResource TelemetryCardBorder}" Margin="0,0,0,12"
+                            Visibility="{Binding HasBattery, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="7" Height="7" CornerRadius="1" Background="{StaticResource AccentDiskBrush}" Margin="0,0,7,0" />
+                                    <TextBlock Text="BATTERY" Style="{StaticResource MonoMutedText}" FontSize="11.5" />
+                                </StackPanel>
+                                <Button Command="{Binding OpenBatteryMonitorCommand}" HorizontalAlignment="Right"
+                                        Cursor="Hand" Background="Transparent" BorderThickness="0" Padding="0">
+                                    <TextBlock Text="{Binding BatteryMetadataDisplay}" Style="{StaticResource MonoMutedText}" />
+                                </Button>
+                            </Grid>
+                            <Grid Margin="0,0,0,8">
+                                <TextBlock Text="{Binding BatteryPercentDisplay}" Style="{StaticResource MonoValueText}" FontSize="17" FontWeight="SemiBold" />
+                            </Grid>
+                            <controls:SegmentedMeter Height="9" SegmentCount="38"
+                                                     Value="{Binding BatteryPercent}" Maximum="100"
+                                                     ActiveBrush="{StaticResource AccentDiskBrush}"
+                                                     InactiveBrush="{StaticResource MeterInactiveBrush}" />
+                        </StackPanel>
+                    </Border>
+
                     <!-- Storage Drives Card -->
                     <Border Style="{StaticResource TelemetryCardBorder}" Margin="0,0,0,12">
                         <StackPanel>
@@ -377,7 +454,7 @@
                                     Cursor="Hand" Background="Transparent" BorderThickness="0" Padding="0">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
-                                        <TextBlock Text="Inspect process →" FontFamily="{StaticResource UiFontFamily}"
+                                        <TextBlock Text="{Binding ActiveAlertActionLabel}" FontFamily="{StaticResource UiFontFamily}"
                                                    FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentAlertBrush}" />
                                     </ControlTemplate>
                                 </Button.Template>

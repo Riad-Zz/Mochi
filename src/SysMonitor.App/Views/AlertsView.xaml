@@ -226,7 +226,7 @@
                     </Border>
 
                     <!-- Rule 3: Disk Activity -->
-                    <Border CornerRadius="8" Padding="18,16" Background="{StaticResource BgCardBrush}" BorderThickness="1">
+                    <Border Margin="0,0,0,14" CornerRadius="8" Padding="18,16" Background="{StaticResource BgCardBrush}" BorderThickness="1">
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
@@ -307,6 +307,172 @@
                             </Grid>
                         </StackPanel>
                     </Border>
+
+                    <!-- Rule 4: Network Download Speed -->
+                    <Border Margin="0,0,0,14" CornerRadius="8" Padding="18,16" Background="{StaticResource BgCardBrush}" BorderThickness="1">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsNetDownTriggered}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource AccentAlertBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <Grid Margin="0,0,0,14">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="7" Height="7" CornerRadius="1" Background="{StaticResource AccentRamBrush}" Margin="0,0,9,0" />
+                                    <TextBlock Text="Network download" Style="{StaticResource CardTitleText}" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="TRIGGERED" FontFamily="{StaticResource MonoFontFamily}" FontSize="11"
+                                               Foreground="{StaticResource AccentAlertBrush}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                               Visibility="{Binding IsNetDownTriggered, Converter={StaticResource BoolToVis}}" />
+                                    <ui:ToggleSwitch IsChecked="{Binding NetDownEnabled, Mode=TwoWay}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,6">
+                                <TextBlock Text="Download above" FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock HorizontalAlignment="Right" Style="{StaticResource MonoValueText}">
+                                    <Run Text="{Binding NetDownThresholdMbps, StringFormat={}{0:0}, Mode=OneWay}" />
+                                    <Run Text=" Mbps" />
+                                </TextBlock>
+                            </Grid>
+
+                            <Slider Minimum="10" Maximum="1000" TickFrequency="10" IsSnapToTickEnabled="True"
+                                    Value="{Binding NetDownThresholdMbps, Mode=TwoWay}"
+                                    Style="{StaticResource RuleSliderStyle}" Margin="0,0,0,12" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Background="{StaticResource BgRecessedBrush}"
+                                        BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6">
+                                    <Grid>
+                                        <TextBlock Text="for at least" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
+                                                   Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                                        <ComboBox ItemsSource="{Binding SustainedOptions}"
+                                                  SelectedItem="{Binding NetDownSustainedSeconds, Mode=TwoWay}"
+                                                  HorizontalAlignment="Right" Style="{StaticResource CompactDarkCombo}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding StringFormat={}{0} s}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+
+                                <Border Grid.Column="2" Background="{StaticResource BgRecessedBrush}"
+                                        BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6">
+                                    <Grid>
+                                        <TextBlock Text="cooldown" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
+                                                   Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                                        <ComboBox ItemsSource="{Binding CooldownMinuteOptions}"
+                                                  SelectedItem="{Binding NetDownCooldownMinutes, Mode=TwoWay}"
+                                                  HorizontalAlignment="Right" Style="{StaticResource CompactDarkCombo}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding StringFormat={}{0} min}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Rule 5: Network Upload Speed -->
+                    <Border CornerRadius="8" Padding="18,16" Background="{StaticResource BgCardBrush}" BorderThickness="1">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsNetUpTriggered}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource AccentAlertBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <Grid Margin="0,0,0,14">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="7" Height="7" CornerRadius="1" Background="{StaticResource AccentCpuBrush}" Margin="0,0,9,0" />
+                                    <TextBlock Text="Network upload" Style="{StaticResource CardTitleText}" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="TRIGGERED" FontFamily="{StaticResource MonoFontFamily}" FontSize="11"
+                                               Foreground="{StaticResource AccentAlertBrush}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                               Visibility="{Binding IsNetUpTriggered, Converter={StaticResource BoolToVis}}" />
+                                    <ui:ToggleSwitch IsChecked="{Binding NetUpEnabled, Mode=TwoWay}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,6">
+                                <TextBlock Text="Upload above" FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock HorizontalAlignment="Right" Style="{StaticResource MonoValueText}">
+                                    <Run Text="{Binding NetUpThresholdMbps, StringFormat={}{0:0}, Mode=OneWay}" />
+                                    <Run Text=" Mbps" />
+                                </TextBlock>
+                            </Grid>
+
+                            <Slider Minimum="5" Maximum="500" TickFrequency="5" IsSnapToTickEnabled="True"
+                                    Value="{Binding NetUpThresholdMbps, Mode=TwoWay}"
+                                    Style="{StaticResource RuleSliderStyle}" Margin="0,0,0,12" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Background="{StaticResource BgRecessedBrush}"
+                                        BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6">
+                                    <Grid>
+                                        <TextBlock Text="for at least" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
+                                                   Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                                        <ComboBox ItemsSource="{Binding SustainedOptions}"
+                                                  SelectedItem="{Binding NetUpSustainedSeconds, Mode=TwoWay}"
+                                                  HorizontalAlignment="Right" Style="{StaticResource CompactDarkCombo}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding StringFormat={}{0} s}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+
+                                <Border Grid.Column="2" Background="{StaticResource BgRecessedBrush}"
+                                        BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6">
+                                    <Grid>
+                                        <TextBlock Text="cooldown" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
+                                                   Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                                        <ComboBox ItemsSource="{Binding CooldownMinuteOptions}"
+                                                  SelectedItem="{Binding NetUpCooldownMinutes, Mode=TwoWay}"
+                                                  HorizontalAlignment="Right" Style="{StaticResource CompactDarkCombo}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding StringFormat={}{0} min}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
                 <!-- Right Column: Active Spotlight + 7-Day History -->
@@ -369,7 +535,7 @@
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border Background="{StaticResource AccentAlertBrush}" CornerRadius="6" Padding="14,8">
-                                                <TextBlock Text="Inspect process" FontFamily="{StaticResource UiFontFamily}"
+                                                <TextBlock Text="{Binding SpotlightInspectButtonText}" FontFamily="{StaticResource UiFontFamily}"
                                                            FontSize="12.5" FontWeight="SemiBold" Foreground="#0B0C0E" />
                                             </Border>
                                         </ControlTemplate>

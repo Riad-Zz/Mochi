@@ -20,6 +20,7 @@ public sealed partial class ProcessesViewModel : ObservableObject, IDisposable
     private readonly IProcessService _processService;
     private readonly IAlertEngine _alertEngine;
     private readonly INavigationService _navigationService;
+    private readonly IProcessIconProvider? _iconProvider;
 
     private readonly Dictionary<(int Pid, DateTime StartTimeUtc), ProcessRowViewModel> _rowCache = new();
     private readonly ObservableCollection<ObservableValue> _sparkCpu = new();
@@ -53,11 +54,13 @@ public sealed partial class ProcessesViewModel : ObservableObject, IDisposable
     public ProcessesViewModel(
         IProcessService processService,
         IAlertEngine alertEngine,
-        INavigationService navigationService)
+        INavigationService navigationService,
+        IProcessIconProvider? iconProvider = null)
     {
         _processService = processService;
         _alertEngine = alertEngine;
         _navigationService = navigationService;
+        _iconProvider = iconProvider;
 
         SparklineSeries = BuildSparklineSeries();
         SparklineXAxes = new[] { new Axis { IsVisible = false, MinLimit = 0, MaxLimit = 29 } };
@@ -334,9 +337,16 @@ public sealed partial class ProcessesViewModel : ObservableObject, IDisposable
             seen.Add(key);
 
             if (_rowCache.TryGetValue(key, out var existing))
+            {
                 existing.UpdateFrom(proc);
+            }
             else
-                _rowCache[key] = new ProcessRowViewModel(proc);
+            {
+                existing = new ProcessRowViewModel(proc);
+                _rowCache[key] = existing;
+            }
+
+            AssignIconIfNeeded(existing, proc.ExecutablePath);
         }
 
         if (_rowCache.Count > seen.Count)
@@ -349,6 +359,26 @@ public sealed partial class ProcessesViewModel : ObservableObject, IDisposable
         SummaryHeaderText = $"{processes.Count} PROCESSES · {totalThreads:N0} THREADS";
         RebuildDisplayedItems();
         RefreshInspectorDetails();
+    }
+
+    private void AssignIconIfNeeded(ProcessRowViewModel row, string? executablePath)
+    {
+        if (_iconProvider is null || row.AppIcon is not null || string.IsNullOrWhiteSpace(executablePath))
+            return;
+
+        if (_iconProvider.TryGetCached(executablePath, out var cached))
+        {
+            if (cached is not null)
+                row.AppIcon = cached;
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            var icon = await _iconProvider.GetIconAsync(executablePath).ConfigureAwait(false);
+            if (icon is not null)
+                RunOnUi(() => row.AppIcon = icon);
+        });
     }
 
     private void RebuildDisplayedItems()

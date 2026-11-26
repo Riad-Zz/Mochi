@@ -33,6 +33,7 @@
                         <RadioButton Content="STARTUP" GroupName="UtilTab" IsChecked="{Binding IsStartupTab}" Style="{StaticResource WindowPillRadio}" />
                         <RadioButton Content="CLEANER" GroupName="UtilTab" IsChecked="{Binding IsCleanerTab}" Style="{StaticResource WindowPillRadio}" />
                         <RadioButton Content="THERMALS" GroupName="UtilTab" IsChecked="{Binding IsThermalsTab}" Style="{StaticResource WindowPillRadio}" />
+                        <RadioButton Content="MINI &amp; TRAY" GroupName="UtilTab" IsChecked="{Binding IsMonitorsTab}" Style="{StaticResource WindowPillRadio}" />
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -307,6 +308,118 @@
                 </ScrollViewer>
             </Grid>
         </Border>
+
+        <!-- Tab 4: Floating Mini Monitor & System Tray -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding IsMonitorsTab, Converter={StaticResource BoolToVis}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.25*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="1*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Floating Mini Monitor Settings -->
+                <Border Grid.Column="0" Style="{StaticResource TelemetryCardBorder}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Floating Mini Monitor" Style="{StaticResource CardTitleText}" />
+                                <TextBlock Text="Compact always-on-top overlay sharing the live telemetry loop"
+                                           FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                            <ui:ToggleSwitch IsChecked="{Binding MiniEnabled, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="Always on top" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            <ui:ToggleSwitch IsChecked="{Binding MiniAlwaysOnTop, Mode=TwoWay}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="Compact single-line layout" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            <ui:ToggleSwitch IsChecked="{Binding MiniCompactMode, Mode=TwoWay}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="Hide metric labels (meters only)" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            <ui:ToggleSwitch IsChecked="{Binding MiniHideLabels, Mode=TwoWay}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="Click-through mode (advanced — disable from tray popup)" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            <ui:ToggleSwitch IsChecked="{Binding MiniClickThrough, Mode=TwoWay}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Grid Margin="0,0,0,12">
+                            <TextBlock Text="Open Dashboard on double-click" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            <ui:ToggleSwitch IsChecked="{Binding MiniOpenDashboardOnClick, Mode=TwoWay}" HorizontalAlignment="Right" />
+                        </Grid>
+
+                        <Grid Margin="0,0,0,4">
+                            <TextBlock Text="Transparency (Opacity)" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock Text="{Binding MiniOpacity, StringFormat={}{0:P0}}" Style="{StaticResource MonoValueText}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Slider Minimum="0.35" Maximum="1.0" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                Value="{Binding MiniOpacity, Mode=TwoWay}" Margin="0,0,0,12" />
+
+                        <Grid Margin="0,0,0,14">
+                            <TextBlock Text="UI Refresh Frequency" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            <ComboBox ItemsSource="{Binding MiniRefreshOptions}" SelectedItem="{Binding MiniRefreshMs, Mode=TwoWay}"
+                                      HorizontalAlignment="Right" Width="120" FontFamily="{StaticResource MonoFontFamily}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding StringFormat={}{0} ms}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+
+                        <TextBlock Text="DISPLAYED METRICS" Style="{StaticResource MonoMutedText}" FontSize="10.5" Margin="0,0,0,8" />
+                        <WrapPanel Margin="0,0,0,14">
+                            <CheckBox Content="CPU" IsChecked="{Binding MiniShowCpu, Mode=TwoWay}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,16,6" />
+                            <CheckBox Content="RAM" IsChecked="{Binding MiniShowRam, Mode=TwoWay}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,16,6" />
+                            <CheckBox Content="Disk" IsChecked="{Binding MiniShowDisk, Mode=TwoWay}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,16,6" />
+                            <CheckBox Content="GPU" IsChecked="{Binding MiniShowGpu, Mode=TwoWay}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,16,6" />
+                            <CheckBox Content="Net ↓" IsChecked="{Binding MiniShowNetDown, Mode=TwoWay}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,16,6" />
+                            <CheckBox Content="Net ↑" IsChecked="{Binding MiniShowNetUp, Mode=TwoWay}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,16,6" />
+                            <CheckBox Content="Battery" IsChecked="{Binding MiniShowBattery, Mode=TwoWay}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,16,6" />
+                        </WrapPanel>
+
+                        <Button Command="{Binding RestoreMiniDefaultsCommand}" HorizontalAlignment="Left" Cursor="Hand">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Style="{StaticResource HeaderPillBorder}" Padding="14,0">
+                                        <TextBlock Text="Restore Default Position &amp; Size" FontFamily="{StaticResource UiFontFamily}" FontSize="12"
+                                                   Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- Enhanced System Tray Controls -->
+                <Border Grid.Column="2" Style="{StaticResource TelemetryCardBorder}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="System Tray Monitor" Style="{StaticResource CardTitleText}" Margin="0,0,0,6" />
+                        <TextBlock Text="Left-click the tray icon to open live CPU, RAM, Disk, GPU, Network, Battery &amp; quick controls."
+                                   FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" Margin="0,0,0,14" />
+
+                        <Grid Margin="0,0,0,14">
+                            <TextBlock Text="Tray Icon Indicator Mode" FontFamily="{StaticResource UiFontFamily}" FontSize="13"
+                                       Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            <ComboBox ItemsSource="{Binding TrayIconModes}" SelectedItem="{Binding SelectedTrayIconMode, Mode=TwoWay}"
+                                      HorizontalAlignment="Right" Width="135" FontFamily="{StaticResource MonoFontFamily}" />
+                        </Grid>
+
+                        <Border Background="{StaticResource BgRecessedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="6" Padding="12,10">
+                            <TextBlock Text="Brand renders the SysMonitor ring; CpuPercent and RamPercent render a live numeric percentage and gauge directly in the Windows notification area."
+                                       FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
+                                       Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </ScrollViewer>
     </Grid>
 </UserControl>
 
