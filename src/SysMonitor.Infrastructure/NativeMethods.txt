@@ -31,3 +31,7 @@ RmStartSession
 RmRegisterResources
 RmGetList
 RmEndSession
+GetSystemPowerStatus
+CallNtPowerInformation
+SYSTEM_BATTERY_STATE
+DestroyIcon

@@ -79,7 +79,7 @@ public sealed class WindowsSystemMetricsProvider : ISystemMetricsProvider, IDisp
                 .OrderByDescending(p => p.CpuPercent)
                 .ThenByDescending(p => p.WorkingSetBytes)
                 .Take(5)
-                .Select(p => new ProcessSummary(p.Pid, p.Name, p.CpuPercent, p.WorkingSetBytes, p.DiskTotalBytesPerSec))
+                .Select(p => new ProcessSummary(p.Pid, p.Name, p.CpuPercent, p.WorkingSetBytes, p.DiskTotalBytesPerSec, p.ExecutablePath))
                 .ToList();
         }
         else
