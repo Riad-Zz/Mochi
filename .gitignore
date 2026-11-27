@@ -2,6 +2,7 @@
 bin/
 obj/
 artifacts/
+publish/
 .vs/
 .vscode/
 *.user
@@ -12,8 +13,8 @@ artifacts/
 *.db-wal
 *.db-shm
 
-# Project planning, specs, and local tests excluded per repository rules
-docs/plan.md
-docs/srs.md
+# Project planning, specs, reference images, and local tests excluded from remote
+docs/
+referenaces/
 tests/
 implementation/
