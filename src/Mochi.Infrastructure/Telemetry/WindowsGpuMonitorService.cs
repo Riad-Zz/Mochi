@@ -1,11 +1,11 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Models;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Models;
 using Vortice.DXGI;
 
-namespace SysMonitor.Infrastructure.Telemetry;
+namespace Mochi.Infrastructure.Telemetry;
 
 /// <summary>
 /// Reads GPU adapter VRAM via Vortice.DXGI and GPU engine utilization via Windows Performance Counters.

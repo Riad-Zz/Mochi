@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\SysMonitor.Core\SysMonitor.Core.csproj" />
+    <ProjectReference Include="..\Mochi.Core\Mochi.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

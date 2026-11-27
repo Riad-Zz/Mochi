@@ -1,8 +1,8 @@
 using Dapper;
 using Microsoft.Data.Sqlite;
-using SysMonitor.Core.Models;
+using Mochi.Core.Models;
 
-namespace SysMonitor.Infrastructure.Storage;
+namespace Mochi.Infrastructure.Storage;
 
 /// <summary>
 /// Idempotent SQLite schema migrator with startup quick_check corruption recovery.
@@ -82,6 +82,12 @@ public sealed class SqliteSchemaInitializer
             if (currentVersion < 6)
             {
                 await ApplyMigrationV6Async(conn, cancellationToken).ConfigureAwait(false);
+                currentVersion = 6;
+            }
+
+            if (currentVersion < 7)
+            {
+                await ApplyMigrationV7Async(conn, cancellationToken).ConfigureAwait(false);
             }
 
             _initialized = true;
@@ -416,6 +422,96 @@ public sealed class SqliteSchemaInitializer
             cancellationToken: cancellationToken)).ConfigureAwait(false);
 
         await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task ApplyMigrationV7Async(SqliteConnection conn, CancellationToken cancellationToken)
+    {
+        await using var tx = await conn.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+
+        await EnsureColumnExistsAsync(conn, tx, "alert_rules", "category", "TEXT NOT NULL DEFAULT 'System'", cancellationToken).ConfigureAwait(false);
+        await EnsureColumnExistsAsync(conn, tx, "alert_rules", "severity", "TEXT NOT NULL DEFAULT 'Warning'", cancellationToken).ConfigureAwait(false);
+
+        await EnsureColumnExistsAsync(conn, tx, "alert_history", "category", "TEXT NOT NULL DEFAULT 'System'", cancellationToken).ConfigureAwait(false);
+        await EnsureColumnExistsAsync(conn, tx, "alert_history", "severity", "TEXT NOT NULL DEFAULT 'Warning'", cancellationToken).ConfigureAwait(false);
+        await EnsureColumnExistsAsync(conn, tx, "alert_history", "explanation", "TEXT NOT NULL DEFAULT ''", cancellationToken).ConfigureAwait(false);
+
+        await conn.ExecuteAsync(new CommandDefinition(
+            """
+            CREATE TABLE IF NOT EXISTS process_alert_rules (
+                id                INTEGER PRIMARY KEY AUTOINCREMENT,
+                process_name      TEXT NOT NULL,
+                metric_id         INTEGER NOT NULL,
+                threshold_value   REAL NOT NULL,
+                sustained_seconds INTEGER NOT NULL,
+                cooldown_seconds  INTEGER NOT NULL,
+                severity          TEXT NOT NULL DEFAULT 'Warning',
+                is_enabled        INTEGER NOT NULL DEFAULT 1
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_process_alert_rules_proc
+                ON process_alert_rules(process_name COLLATE NOCASE);
+            """,
+            transaction: tx,
+            cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+        foreach (var def in AlertRule.CreateDefaults())
+        {
+            await conn.ExecuteAsync(new CommandDefinition(
+                """
+                INSERT OR IGNORE INTO alert_rules
+                    (rule_id, name, is_enabled, threshold_value, sustained_seconds, cooldown_seconds, category, severity)
+                VALUES
+                    (@RuleId, @Name, @IsEnabled, @ThresholdValue, @SustainedSeconds, @CooldownSeconds, @Category, @Severity);
+
+                UPDATE alert_rules
+                SET category = @Category,
+                    severity = CASE WHEN severity = 'Warning' AND @Severity <> 'Warning' THEN @Severity ELSE severity END
+                WHERE rule_id = @RuleId AND category = 'System';
+                """,
+                new
+                {
+                    RuleId = def.Id.ToString().ToLowerInvariant(),
+                    def.Name,
+                    IsEnabled = def.IsEnabled ? 1 : 0,
+                    def.ThresholdValue,
+                    def.SustainedSeconds,
+                    def.CooldownSeconds,
+                    Category = def.EffectiveCategory.ToString(),
+                    Severity = def.Severity.ToString()
+                },
+                transaction: tx,
+                cancellationToken: cancellationToken)).ConfigureAwait(false);
+        }
+
+        await conn.ExecuteAsync(new CommandDefinition(
+            "INSERT INTO schema_migrations (version, applied_utc) VALUES (7, @Utc);",
+            new { Utc = DateTime.UtcNow.ToString("O") },
+            transaction: tx,
+            cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+        await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task EnsureColumnExistsAsync(
+        SqliteConnection conn,
+        System.Data.Common.DbTransaction tx,
+        string tableName,
+        string columnName,
+        string columnDefinition,
+        CancellationToken cancellationToken)
+    {
+        var existingCols = await conn.QueryAsync<string>(new CommandDefinition(
+            $"SELECT name FROM pragma_table_info('{tableName}');",
+            transaction: tx,
+            cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+        if (existingCols.Any(c => string.Equals(c, columnName, StringComparison.OrdinalIgnoreCase)))
+            return;
+
+        await conn.ExecuteAsync(new CommandDefinition(
+            $"ALTER TABLE {tableName} ADD COLUMN {columnName} {columnDefinition};",
+            transaction: tx,
+            cancellationToken: cancellationToken)).ConfigureAwait(false);
     }
 
     private static Task InsertRuleIfMissingAsync(

@@ -2,11 +2,11 @@ using System.Globalization;
 using CsvHelper;
 using Dapper;
 using Microsoft.Data.Sqlite;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Models;
-using SysMonitor.Infrastructure.Tracking;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Models;
+using Mochi.Infrastructure.Tracking;
 
-namespace SysMonitor.Infrastructure.Storage;
+namespace Mochi.Infrastructure.Storage;
 
 public sealed class SqliteUsageRepository : IUsageRepository
 {

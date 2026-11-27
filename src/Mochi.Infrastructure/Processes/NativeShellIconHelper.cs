@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using Windows.Win32;
 using Windows.Win32.UI.WindowsAndMessaging;
 
-namespace SysMonitor.Infrastructure.Processes;
+namespace Mochi.Infrastructure.Processes;
 
 /// <summary>
 /// Safely extracts native Win32 HICON handles for executables using Shell32 SHGetFileInfoW

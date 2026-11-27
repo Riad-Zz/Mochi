@@ -1,7 +1,7 @@
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Models;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Models;
 
-namespace SysMonitor.Infrastructure.Storage;
+namespace Mochi.Infrastructure.Storage;
 
 /// <summary>
 /// Accumulates 1-second telemetry ticks in memory and flushes 15-second resource averages/maxes

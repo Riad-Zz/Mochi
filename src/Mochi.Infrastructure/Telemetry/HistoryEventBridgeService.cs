@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Win32;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Models;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Models;
 
-namespace SysMonitor.Infrastructure.Telemetry;
+namespace Mochi.Infrastructure.Telemetry;
 
 /// <summary>
 /// Correlates system alerts, interactive app launches/exits, network transitions,
@@ -51,7 +51,7 @@ public sealed class HistoryEventBridgeService : IHostedService
         return _recorder.RecordSystemEventAsync(
             SystemEventCategory.PowerSession,
             SystemEventSeverity.Info,
-            "SysMonitor monitoring session started",
+            "Mochi monitoring session started",
             cancellationToken: cancellationToken);
     }
 

@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text.Json;
 using Dapper;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Models;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Models;
 
-namespace SysMonitor.Infrastructure.Storage;
+namespace Mochi.Infrastructure.Storage;
 
 public sealed class SqliteBatteryRepository : IBatteryRepository
 {

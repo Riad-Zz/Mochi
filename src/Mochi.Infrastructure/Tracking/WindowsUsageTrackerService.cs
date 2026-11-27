@@ -2,8 +2,8 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Win32;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Services;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Services;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.System.Threading;
@@ -11,7 +11,7 @@ using Windows.Win32.UI.Accessibility;
 using Windows.Win32.UI.Input.KeyboardAndMouse;
 using Windows.Win32.UI.WindowsAndMessaging;
 
-namespace SysMonitor.Infrastructure.Tracking;
+namespace Mochi.Infrastructure.Tracking;
 
 /// <summary>
 /// Tracks active foreground Windows application usage via SetWinEventHook + 1s heartbeat,
@@ -137,7 +137,7 @@ public sealed class WindowsUsageTrackerService : BackgroundService, IUsageTracke
         })
         {
             IsBackground = true,
-            Name = "SysMonitor.ForegroundHookThread"
+            Name = "Mochi.ForegroundHookThread"
         };
         _hookThread.SetApartmentState(ApartmentState.STA);
         _hookThread.Start();

@@ -1,11 +1,11 @@
 using System.Globalization;
 using CsvHelper;
 using Dapper;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Models;
-using SysMonitor.Core.Services;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Models;
+using Mochi.Core.Services;
 
-namespace SysMonitor.Infrastructure.Storage;
+namespace Mochi.Infrastructure.Storage;
 
 public sealed class SqliteTimelineRepository : ITimelineRepository
 {

@@ -3,16 +3,16 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Hardware.Info;
 using Microsoft.Win32;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Models;
-using SysMonitor.Core.Services;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Models;
+using Mochi.Core.Services;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.System.ProcessStatus;
 using Windows.Win32.System.SystemInformation;
 using Windows.Win32.System.Threading;
 
-namespace SysMonitor.Infrastructure.Telemetry;
+namespace Mochi.Infrastructure.Telemetry;
 
 /// <summary>
 /// Collects real-time Windows CPU, RAM, Disk I/O, storage capacity, uptime, and Top-5 process metrics

@@ -1,7 +1,7 @@
 using Dapper;
-using SysMonitor.Core.Interfaces;
+using Mochi.Core.Interfaces;
 
-namespace SysMonitor.Infrastructure.Storage;
+namespace Mochi.Infrastructure.Storage;
 
 public sealed class SqliteSettingsRepository : ISettingsRepository
 {

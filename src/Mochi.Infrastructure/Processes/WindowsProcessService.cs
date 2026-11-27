@@ -1,10 +1,10 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using SysMonitor.Core.Buffers;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Models;
-using SysMonitor.Core.Services;
+using Mochi.Core.Buffers;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Models;
+using Mochi.Core.Services;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Graphics.Dwm;
@@ -12,7 +12,7 @@ using Windows.Win32.System.Diagnostics.ToolHelp;
 using Windows.Win32.System.ProcessStatus;
 using Windows.Win32.System.Threading;
 
-namespace SysMonitor.Infrastructure.Processes;
+namespace Mochi.Infrastructure.Processes;
 
 /// <summary>
 /// Captures all running Windows processes using CsWin32 Toolhelp32 + OpenProcess APIs,
@@ -129,7 +129,7 @@ public sealed class WindowsProcessService : IProcessService
         {
             return Task.FromResult(new ProcessActionResult(
                 ProcessActionStatus.ProtectedProcess,
-                "SysMonitor cannot terminate itself from Process Manager."));
+                "Mochi cannot terminate itself from Process Manager."));
         }
 
         if (!TryValidateProcessIdentity(pid, startTimeUtc, out string? errorMsg))

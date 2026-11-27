@@ -1,10 +1,10 @@
 using System.Security;
 using Microsoft.Win32;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Models;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Models;
 using WindowsShortcutFactory;
 
-namespace SysMonitor.Infrastructure.Utilities;
+namespace Mochi.Infrastructure.Utilities;
 
 /// <summary>
 /// Enumerates Windows Registry Run keys and Startup folder shortcuts, toggling status

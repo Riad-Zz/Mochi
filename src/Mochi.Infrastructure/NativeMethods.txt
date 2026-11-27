@@ -35,3 +35,6 @@ GetSystemPowerStatus
 CallNtPowerInformation
 SYSTEM_BATTERY_STATE
 DestroyIcon
+WinVerifyTrust
+WINTRUST_DATA
+WINTRUST_FILE_INFO

@@ -1,11 +1,11 @@
 using System.Globalization;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Win32;
-using SysMonitor.Core.Buffers;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Models;
+using Mochi.Core.Buffers;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Models;
 
-namespace SysMonitor.Infrastructure.Telemetry;
+namespace Mochi.Infrastructure.Telemetry;
 
 /// <summary>
 /// Central telemetry loop shared by Dashboard, Network Monitor, Mini Monitor, Tray, and Alert Engine.
@@ -308,7 +308,7 @@ public sealed class TelemetryCoordinator : BackgroundService, ITelemetryCoordina
             {
                 DateTime utcNow = snapshot?.TimestampUtc ?? network?.TimestampUtc ?? DateTime.UtcNow;
                 IReadOnlyList<ProcessSnapshot> procs = _processService?.LatestProcesses ?? Array.Empty<ProcessSnapshot>();
-                await _alertEngine.EvaluateFrameAsync(procs, network, utcNow, cancellationToken).ConfigureAwait(false);
+                await _alertEngine.EvaluateFrameAsync(procs, network, battery, utcNow, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {

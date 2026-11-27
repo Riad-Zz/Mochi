@@ -2,12 +2,12 @@ using System.Globalization;
 using System.Management;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
-using SysMonitor.Core.Buffers;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Models;
-using SysMonitor.Core.Services;
+using Mochi.Core.Buffers;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Models;
+using Mochi.Core.Services;
 
-namespace SysMonitor.Infrastructure.Telemetry;
+namespace Mochi.Infrastructure.Telemetry;
 
 /// <summary>
 /// Captures per-adapter Windows network utilization, IP addresses, link speeds, and state transitions,

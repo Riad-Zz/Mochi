@@ -1,9 +1,9 @@
 using System.Management;
 using LibreHardwareMonitor.Hardware;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Models;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Models;
 
-namespace SysMonitor.Infrastructure.Telemetry;
+namespace Mochi.Infrastructure.Telemetry;
 
 /// <summary>
 /// Best-effort hardware thermal monitoring using LibreHardwareMonitorLib with WMI ACPI fallback.

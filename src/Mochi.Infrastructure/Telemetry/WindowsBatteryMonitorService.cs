@@ -1,12 +1,12 @@
 using System.Management;
 using System.Runtime.InteropServices;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Models;
-using SysMonitor.Core.Services;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Models;
+using Mochi.Core.Services;
 using Windows.Win32;
 using Windows.Win32.System.Power;
 
-namespace SysMonitor.Infrastructure.Telemetry;
+namespace Mochi.Infrastructure.Telemetry;
 
 /// <summary>
 /// Captures Windows battery presence, charge state, estimated remaining time, and best-effort health/capacity

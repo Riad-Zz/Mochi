@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Services;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Services;
 
-namespace SysMonitor.Infrastructure.Tracking;
+namespace Mochi.Infrastructure.Tracking;
 
 /// <summary>
 /// Resolves friendly application names (curated map -> FileVersionInfo -> executable stem)
