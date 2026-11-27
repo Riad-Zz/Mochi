@@ -1,10 +1,10 @@
 using System.ComponentModel;
 using System.Windows;
-using SysMonitor.App.Services;
-using SysMonitor.App.ViewModels;
+using Mochi.App.Services;
+using Mochi.App.ViewModels;
 using Wpf.Ui.Controls;
 
-namespace SysMonitor.App;
+namespace Mochi.App;
 
 public partial class MainWindow : FluentWindow
 {

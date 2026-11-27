@@ -5,14 +5,14 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Extensions.DependencyInjection;
-using SysMonitor.App.ViewModels;
-using SysMonitor.App.Windows;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Models;
+using Mochi.App.ViewModels;
+using Mochi.App.Windows;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Models;
 using Wpf.Ui.Tray.Controls;
 using MenuItem = System.Windows.Controls.MenuItem;
 
-namespace SysMonitor.App.Services;
+namespace Mochi.App.Services;
 
 public interface ITrayMonitorService : IDisposable
 {
@@ -93,7 +93,7 @@ public sealed class TrayMonitorService : ITrayMonitorService
             if (_trayIcon is not null || _disposed)
                 return;
 
-            var openItem = new MenuItem { Header = "Open SysMonitor" };
+            var openItem = new MenuItem { Header = "Open Mochi" };
             openItem.Click += (_, _) => RestoreMainWindow();
 
             var miniItem = new MenuItem { Header = "Toggle Floating Mini Monitor" };
@@ -113,7 +113,7 @@ public sealed class TrayMonitorService : ITrayMonitorService
                 RestoreMainWindow();
             };
 
-            var exitItem = new MenuItem { Header = "Exit SysMonitor" };
+            var exitItem = new MenuItem { Header = "Exit Mochi" };
             exitItem.Click += (_, _) => ShutdownApplication();
 
             var menu = new ContextMenu();
@@ -126,7 +126,7 @@ public sealed class TrayMonitorService : ITrayMonitorService
 
             _trayIcon = new NotifyIcon
             {
-                TooltipText = "SysMonitor — System Monitoring Active",
+                TooltipText = "Mochi — System Monitoring Active",
                 FocusOnLeftClick = false,
                 MenuOnRightClick = true,
                 Icon = GetOrRenderIcon(TrayIconMode.Brand, 0, _telemetry.IsPaused, _alertEngine.ActiveAlerts.Count > 0),
@@ -216,13 +216,13 @@ public sealed class TrayMonitorService : ITrayMonitorService
 
         if (frame is null)
         {
-            _trayIcon.TooltipText = paused ? "SysMonitor (Paused)" : "SysMonitor — System Monitoring Active";
+            _trayIcon.TooltipText = paused ? "Mochi (Paused)" : "Mochi — System Monitoring Active";
         }
         else
         {
             double downMbps = frame.Network?.TotalDownloadMbps ?? 0.0;
             double upMbps = frame.Network?.TotalUploadMbps ?? 0.0;
-            string prefix = paused ? "SysMonitor (Paused)" : "SysMonitor";
+            string prefix = paused ? "Mochi (Paused)" : "Mochi";
             _trayIcon.TooltipText = $"{prefix} · CPU {frame.System.CpuPercent:0}% · RAM {frame.System.RamUsedPercent:0}% · ↓{downMbps:0.0} ↑{upMbps:0.0}";
         }
 
@@ -253,6 +253,24 @@ public sealed class TrayMonitorService : ITrayMonitorService
         return rendered;
     }
 
+    private static readonly Lazy<BitmapSource?> BrandIconBitmap = new(() =>
+    {
+        try
+        {
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.UriSource = new Uri("pack://application:,,,/Assets/mochi-icon.png", UriKind.Absolute);
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+        catch
+        {
+            return null;
+        }
+    });
+
     private static BitmapSource RenderIconBitmap(TrayIconMode mode, int pct, bool paused, bool hasAlerts)
     {
         var visual = new DrawingVisual();
@@ -267,31 +285,50 @@ public sealed class TrayMonitorService : ITrayMonitorService
             if (paused)
                 accent = Color.FromRgb(0xF5, 0x9E, 0x0B);
 
-            dc.DrawRoundedRectangle(
-                new SolidColorBrush(Color.FromRgb(0x0B, 0x0C, 0x0E)),
-                new Pen(new SolidColorBrush(Color.FromRgb(0x2A, 0x2D, 0x36)), 1),
-                new Rect(0, 0, 32, 32),
-                7,
-                7);
-
             if (mode == TrayIconMode.Brand || paused)
             {
-                dc.DrawEllipse(
-                    null,
-                    new Pen(new SolidColorBrush(accent), 4.2),
-                    new Point(16, 16),
-                    8.5,
-                    8.5);
+                if (BrandIconBitmap.Value is { } brandBmp)
+                {
+                    dc.DrawImage(brandBmp, new Rect(1, 1, 30, 30));
+                }
+                else
+                {
+                    dc.DrawRoundedRectangle(
+                        new SolidColorBrush(Color.FromRgb(0x0B, 0x0C, 0x0E)),
+                        new Pen(new SolidColorBrush(Color.FromRgb(0x2A, 0x2D, 0x36)), 1),
+                        new Rect(0, 0, 32, 32),
+                        7,
+                        7);
+                    dc.DrawEllipse(
+                        null,
+                        new Pen(new SolidColorBrush(accent), 4.2),
+                        new Point(16, 16),
+                        8.5,
+                        8.5);
+                }
 
                 if (paused)
                 {
+                    dc.DrawRoundedRectangle(
+                        new SolidColorBrush(Color.FromArgb(0xD8, 0x0B, 0x0C, 0x0E)),
+                        new Pen(new SolidColorBrush(accent), 1),
+                        new Rect(0, 17, 15, 15),
+                        4,
+                        4);
                     var pauseBrush = new SolidColorBrush(accent);
-                    dc.DrawRectangle(pauseBrush, null, new Rect(12, 11, 3, 10));
-                    dc.DrawRectangle(pauseBrush, null, new Rect(17, 11, 3, 10));
+                    dc.DrawRectangle(pauseBrush, null, new Rect(4, 20, 2.5, 9));
+                    dc.DrawRectangle(pauseBrush, null, new Rect(8.5, 20, 2.5, 9));
                 }
             }
             else
             {
+                dc.DrawRoundedRectangle(
+                    new SolidColorBrush(Color.FromRgb(0x0B, 0x0C, 0x0E)),
+                    new Pen(new SolidColorBrush(Color.FromRgb(0x2A, 0x2D, 0x36)), 1),
+                    new Rect(0, 0, 32, 32),
+                    7,
+                    7);
+
                 string label = pct.ToString(CultureInfo.InvariantCulture);
                 var typeface = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Condensed);
                 var text = new FormattedText(
