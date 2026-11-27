@@ -27,6 +27,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <!-- Run via the signed dotnet host for local dev/dotnet run to avoid Windows Application Control (4551) blocking an unsigned apphost .exe; keep apphost enabled for RID/self-contained/publish builds. -->
+    <UseAppHost Condition="'$(UseAppHost)' == '' and '$(RuntimeIdentifier)' == '' and '$(SelfContained)' != 'true' and '$(_IsPublishing)' != 'true'">false</UseAppHost>
   </PropertyGroup>
 
   <ItemGroup>
