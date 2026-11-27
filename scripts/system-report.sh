@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# SysMonitor - Windows Git Bash System Report Utility (CSE324 OS Project)
+# Mochi - Windows Git Bash System Report Utility (CSE324 OS Project)
 # Demonstrates: variables, user input, functions, if/else, for/while loops,
 #               case statements, command substitution, pipes/redirection, exit codes
 # Targets Windows Git Bash (MSYS2) without requiring WSL, free, or wmic.
@@ -15,7 +15,7 @@ OUT_FILE=""
 INTERACTIVE=0
 WARNING_COUNT=0
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DEFAULT_REPORT_DIR="${LOCALAPPDATA:-$HOME}/SysMonitor/reports"
+DEFAULT_REPORT_DIR="${LOCALAPPDATA:-$HOME}/Mochi/reports"
 DEFAULT_REPORT_DIR="${DEFAULT_REPORT_DIR//\\//}"
 
 show_help() {
@@ -171,7 +171,7 @@ build_text_report() {
             ;;
     esac
 
-    printf "=== SYSMONITOR SYSTEM REPORT ===\n"
+    printf "=== MOCHI SYSTEM REPORT ===\n"
     for sec in "${sections[@]}"; do
         case "$sec" in
             sys) collect_system_info ;;
@@ -242,7 +242,7 @@ show_menu() {
     local choice custom_warn
 
     while true; do
-        printf "\n=== SysMonitor Bash Report Utility ===\n"
+        printf "\n=== Mochi Bash Report Utility ===\n"
         printf "  [1] System information\n"
         printf "  [2] CPU and memory\n"
         printf "  [3] Disk usage and warnings (threshold >= %s%%)\n" "$WARN_THRESHOLD"
