@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="src/Mochi.App/Assets/mochi-icon.png" alt="Mochi Mascot" width="110" />
+  <img src="src/Mochi.App/Assets/mochi-pulse.png" alt="Mochi Pulse Mascot" width="148" />
+  &nbsp;&nbsp;&nbsp;
+  <img src="src/Mochi.App/Assets/mochi-icon.png" alt="Mochi Mascot" width="165" />
+  &nbsp;&nbsp;&nbsp;
+  <img src="src/Mochi.App/Assets/mochi-happy.png" alt="Mochi Happy Mascot" width="148" />
 </p>
 
 <h1 align="center">Mochi</h1>
