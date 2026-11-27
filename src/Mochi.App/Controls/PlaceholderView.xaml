@@ -1,0 +1,29 @@
+<UserControl x:Class="Mochi.App.Controls.PlaceholderView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             Background="{StaticResource BgCanvasBrush}">
+    <Grid VerticalAlignment="Center" HorizontalAlignment="Center">
+        <Border Style="{StaticResource TelemetryCardBorder}" Padding="36,28" MaxWidth="440">
+            <StackPanel HorizontalAlignment="Center">
+                <Border Width="44" Height="44" CornerRadius="10"
+                        Background="#1AF97316" BorderBrush="#33F97316" BorderThickness="1"
+                        HorizontalAlignment="Center" Margin="0,0,0,16">
+                    <iconPacks:PackIconLucide x:Name="ModuleIcon" Kind="Layers"
+                                              Width="20" Height="20"
+                                              Foreground="{StaticResource AccentCpuBrush}"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock x:Name="TitleText" Text="Module"
+                           Style="{StaticResource CardTitleText}" FontSize="18"
+                           HorizontalAlignment="Center" Margin="0,0,0,6" />
+                <TextBlock x:Name="SubtitleText"
+                           Text="Scheduled for the next implementation phase."
+                           FontFamily="{StaticResource UiFontFamily}"
+                           FontSize="13" TextWrapping="Wrap" TextAlignment="Center"
+                           Foreground="{StaticResource TextSecondaryBrush}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>
+

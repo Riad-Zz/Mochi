@@ -1,0 +1,926 @@
+<UserControl x:Class="Mochi.App.Views.ProcessesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
+             xmlns:controls="clr-namespace:Mochi.App.Controls"
+             xmlns:models="clr-namespace:Mochi.Core.Models;assembly=Mochi.Core"
+             xmlns:services="clr-namespace:Mochi.Core.Services;assembly=Mochi.Core"
+             Background="{StaticResource BgCanvasBrush}">
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="GroupHeaderTemplate">
+            <Border Padding="14,12,14,6" Background="Transparent" IsHitTestVisible="False">
+                <TextBlock Text="{Binding Title}"
+                           FontFamily="{StaticResource MonoFontFamily}"
+                           FontSize="10.5" FontWeight="SemiBold"
+                           Foreground="{StaticResource TextMutedBrush}" />
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ProcessRowTemplate">
+            <Border BorderBrush="#1C1E24" BorderThickness="0,0,0,1" Padding="14,8"
+                    Background="Transparent"
+                    Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                <Border.ContextMenu>
+                    <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+                        <MenuItem Header="Open File Location"
+                                  Command="{Binding OpenProcessLocationCommand}"
+                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                        <MenuItem Header="Properties"
+                                  Command="{Binding ShowProcessPropertiesCommand}"
+                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                        <Separator />
+                        <MenuItem Header="End Process"
+                                  Command="{Binding RequestRowEndProcessCommand}"
+                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                    </ContextMenu>
+                </Border.ContextMenu>
+                <Grid VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2.2*" />
+                        <ColumnDefinition Width="0.7*" />
+                        <ColumnDefinition Width="1.45*" />
+                        <ColumnDefinition Width="0.85*" />
+                        <ColumnDefinition Width="0.9*" />
+                        <ColumnDefinition Width="1.05*" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
+                                Margin="{Binding TreeIndentMargin}">
+                        <Button Command="{Binding DataContext.ToggleTreeNodeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                Visibility="{Binding HasTreeChildren, Converter={StaticResource BoolToVis}}"
+                                Cursor="Hand" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,6,0"
+                                VerticalAlignment="Center">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Width="16" Height="16" CornerRadius="3" Background="#1D2028">
+                                        <TextBlock Text="{Binding TreeGlyph}" FontFamily="{StaticResource MonoFontFamily}"
+                                                   FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+
+                        <TextBlock Text="{Binding TreeBranchText}" FontFamily="{StaticResource MonoFontFamily}"
+                                   FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"
+                                   Visibility="{Binding IsTreeModeRow, Converter={StaticResource BoolToVis}}" />
+
+                        <Border Width="22" Height="22" CornerRadius="4"
+                                Background="{Binding BadgeBackground}" Margin="0,0,10,0">
+                            <Grid>
+                                <TextBlock Text="{Binding Initial}"
+                                           FontFamily="{StaticResource MonoFontFamily}" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasAppIcon}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <Image Source="{Binding AppIcon}" Width="18" Height="18"
+                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                       Visibility="{Binding HasAppIcon, Converter={StaticResource BoolToVis}}" />
+                            </Grid>
+                        </Border>
+                        <TextBlock Text="{Binding Name}" Style="{StaticResource MonoValueText}"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+
+                        <Border Background="#20232B" CornerRadius="4" Padding="5,1" Margin="8,0,0,0"
+                                VerticalAlignment="Center"
+                                Visibility="{Binding HasDescendantBadge, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding DescendantCountBadge}" FontFamily="{StaticResource MonoFontFamily}"
+                                       FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" />
+                        </Border>
+                    </StackPanel>
+
+                    <TextBlock Grid.Column="1" Text="{Binding Pid}" Style="{StaticResource MonoMutedText}"
+                               HorizontalAlignment="Right" VerticalAlignment="Center" />
+
+                    <Grid Grid.Column="2" Margin="18,0,10,0" VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="46" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding CpuText}" Style="{StaticResource MonoValueText}" VerticalAlignment="Center" />
+                        <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding CpuPercent}"
+                                     Height="3" Foreground="{StaticResource AccentCpuBrush}"
+                                     Background="#22252C" BorderThickness="0" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <TextBlock Grid.Column="3" Text="{Binding RamText}"
+                               HorizontalAlignment="Right" VerticalAlignment="Center"
+                               FontFamily="{StaticResource MonoFontFamily}" FontSize="12">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsRamHot}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource AccentAlertBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <TextBlock Grid.Column="4" Text="{Binding DiskText}"
+                               HorizontalAlignment="Right" VerticalAlignment="Center"
+                               FontFamily="{StaticResource MonoFontFamily}" FontSize="12">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsDiskHot}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource AccentDiskBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <TextBlock Grid.Column="5" Text="{Binding PriorityText}"
+                               Foreground="{Binding PriorityBrush}"
+                               FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
+                               HorizontalAlignment="Right" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <controls:ProcessItemTemplateSelector x:Key="ProcessSelector"
+                                              GroupHeaderTemplate="{StaticResource GroupHeaderTemplate}"
+                                              ProcessRowTemplate="{StaticResource ProcessRowTemplate}" />
+
+        <Style x:Key="PriorityStopRadioStyle" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Background="Transparent" Width="28" Height="28">
+                            <Ellipse x:Name="Ring" Width="13" Height="13"
+                                     Fill="{StaticResource BgCardBrush}"
+                                     Stroke="#4B5563" StrokeThickness="1.5"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Ring" Property="Width" Value="15" />
+                                <Setter TargetName="Ring" Property="Height" Value="15" />
+                                <Setter TargetName="Ring" Property="Fill" Value="{StaticResource AccentCpuBrush}" />
+                                <Setter TargetName="Ring" Property="Stroke" Value="{StaticResource AccentCpuBrush}" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="IsChecked" Value="False" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Ring" Property="Stroke" Value="{StaticResource TextPrimaryBrush}" />
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FilterPillRadio" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Background" Value="{StaticResource BgCardBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontFamily" Value="{StaticResource UiFontFamily}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Padding" Value="14,6" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#23262E" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#4B5563" />
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="IsChecked" Value="False" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BgElevatedBrush}" />
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SortHeaderButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <TextBlock x:Name="Txt" Text="{TemplateBinding Content}"
+                                   FontFamily="{StaticResource MonoFontFamily}" FontSize="10.5"
+                                   Foreground="{StaticResource TextMutedBrush}" />
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Txt" Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="26,20,26,22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Page Header -->
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding SummaryHeaderText}" Style="{StaticResource PageEyebrowText}" />
+                <TextBlock Text="Processes" Style="{StaticResource PageTitleText}" Margin="0,2,0,0" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Border Background="#1B1912" BorderBrush="#92400E" BorderThickness="1" CornerRadius="5"
+                        Padding="9,4" Margin="0,0,8,0"
+                        Visibility="{Binding IsOrderPausedBadgeVisible, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding FreezeStatusText}" FontFamily="{StaticResource MonoFontFamily}"
+                               FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentAlertBrush}"
+                               VerticalAlignment="Center" />
+                </Border>
+
+                <Button Command="{Binding ToggleFreezeOrderCommand}" Cursor="Hand" Margin="0,0,8,0"
+                        ToolTip="Pause or resume list reordering while keeping numbers updated">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border CornerRadius="6" Padding="12,0" Height="32" BorderThickness="1">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="{StaticResource BgCardBrush}" />
+                                        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsOrderFrozen}" Value="True">
+                                                <Setter Property="Background" Value="#261D11" />
+                                                <Setter Property="BorderBrush" Value="{StaticResource AccentAlertBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock FontFamily="{StaticResource MonoFontFamily}" FontSize="11" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="FREEZE ORDER" />
+                                            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsOrderFrozen}" Value="True">
+                                                    <Setter Property="Text" Value="UNFREEZE" />
+                                                    <Setter Property="Foreground" Value="{StaticResource AccentAlertBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Border>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+
+                <Border Style="{StaticResource HeaderPillBorder}" Padding="3">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="LIST" GroupName="ProcMode"
+                                     IsChecked="{Binding IsListModeSelected}"
+                                     Style="{StaticResource WindowPillRadio}" />
+                        <RadioButton Content="TREE" GroupName="ProcMode"
+                                     IsChecked="{Binding IsTreeModeSelected}"
+                                     Style="{StaticResource WindowPillRadio}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <!-- Phase 4 Tree Notice (when TREE clicked in Phase 2) -->
+        <Border Grid.Row="1" Background="#17140D" BorderBrush="#92400E" BorderThickness="1"
+                CornerRadius="6" Padding="12,8" Margin="0,0,0,10"
+                Visibility="{Binding HasTreeNotice, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding TreeNoticeText}" FontFamily="{StaticResource UiFontFamily}"
+                       FontSize="12" Foreground="{StaticResource AccentAlertBrush}" />
+        </Border>
+
+        <!-- Main Split: Process Table + Right Inspector Drawer -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="460" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="360" MinWidth="280" MaxWidth="560" />
+            </Grid.ColumnDefinitions>
+
+            <GridSplitter Grid.Column="1" Style="{StaticResource VerticalSplitGrip}" />
+
+            <!-- Left Column: Filter Bar + Grouped Process List -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Search & Filter Toolbar -->
+                <Grid Grid.Row="0" Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="290" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Background="{StaticResource BgCardBrush}"
+                            BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1"
+                            CornerRadius="6" Height="34" Padding="10,0" Margin="0,0,10,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <iconPacks:PackIconLucide Kind="Search" Width="13" Height="13"
+                                                      Foreground="{StaticResource TextMutedBrush}"
+                                                      VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox Grid.Column="1"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     Background="Transparent" BorderThickness="0"
+                                     Foreground="{StaticResource TextPrimaryBrush}"
+                                     CaretBrush="{StaticResource AccentCpuBrush}"
+                                     FontFamily="{StaticResource UiFontFamily}" FontSize="12.5"
+                                     VerticalContentAlignment="Center">
+                                <TextBox.Style>
+                                    <Style TargetType="TextBox">
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="TextBox">
+                                                    <Grid>
+                                                        <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
+                                                        <TextBlock x:Name="Placeholder" Text="Search name or PID"
+                                                                   Foreground="{StaticResource TextMutedBrush}"
+                                                                   FontSize="12.5" VerticalAlignment="Center"
+                                                                   IsHitTestVisible="False" Visibility="Collapsed" />
+                                                    </Grid>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="Text" Value="">
+                                                            <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </TextBox.Style>
+                            </TextBox>
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <RadioButton Content="All" GroupName="ProcFilter" IsChecked="{Binding IsFilterAll}" Style="{StaticResource FilterPillRadio}" />
+                        <RadioButton Content="Apps" GroupName="ProcFilter" IsChecked="{Binding IsFilterApps}" Style="{StaticResource FilterPillRadio}" />
+                        <RadioButton Content="Background" GroupName="ProcFilter" IsChecked="{Binding IsFilterBackground}" Style="{StaticResource FilterPillRadio}" />
+                        <RadioButton Content="Hot" GroupName="ProcFilter" IsChecked="{Binding IsFilterHot}"
+                                     Foreground="{StaticResource AccentAlertBrush}" Style="{StaticResource FilterPillRadio}" />
+                        <RadioButton Content="Signed" GroupName="ProcFilter" IsChecked="{Binding IsFilterSigned}"
+                                     Foreground="{StaticResource AccentDiskBrush}" Style="{StaticResource FilterPillRadio}" />
+                        <RadioButton Content="Protected" GroupName="ProcFilter" IsChecked="{Binding IsFilterProtected}" Style="{StaticResource FilterPillRadio}" />
+                        <RadioButton Content="High RAM" GroupName="ProcFilter" IsChecked="{Binding IsFilterHighRam}" Style="{StaticResource FilterPillRadio}" />
+                        <RadioButton Content="High Disk" GroupName="ProcFilter" IsChecked="{Binding IsFilterHighDisk}" Style="{StaticResource FilterPillRadio}" />
+                    </StackPanel>
+
+                    <TextBlock Grid.Column="2" Text="{Binding SortIndicatorText}"
+                               Style="{StaticResource MonoMutedText}"
+                               HorizontalAlignment="Right" VerticalAlignment="Center" />
+                </Grid>
+
+                <!-- Column Header Row -->
+                <Border Grid.Row="1" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,1" Padding="14,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2.2*" />
+                            <ColumnDefinition Width="0.7*" />
+                            <ColumnDefinition Width="1.45*" />
+                            <ColumnDefinition Width="0.85*" />
+                            <ColumnDefinition Width="0.9*" />
+                            <ColumnDefinition Width="1.05*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Button Grid.Column="0" Content="NAME" HorizontalAlignment="Left" Style="{StaticResource SortHeaderButton}"
+                                Command="{Binding SortByCommand}" CommandParameter="{x:Static services:ProcessSortColumn.Name}" />
+                        <Button Grid.Column="1" Content="PID" HorizontalAlignment="Right" Style="{StaticResource SortHeaderButton}"
+                                Command="{Binding SortByCommand}" CommandParameter="{x:Static services:ProcessSortColumn.Pid}" />
+                        <Button Grid.Column="2" Content="CPU" HorizontalAlignment="Left" Margin="18,0,0,0" Style="{StaticResource SortHeaderButton}"
+                                Command="{Binding SortByCommand}" CommandParameter="{x:Static services:ProcessSortColumn.Cpu}" />
+                        <Button Grid.Column="3" Content="RAM" HorizontalAlignment="Right" Style="{StaticResource SortHeaderButton}"
+                                Command="{Binding SortByCommand}" CommandParameter="{x:Static services:ProcessSortColumn.Ram}" />
+                        <Button Grid.Column="4" Content="DISK" HorizontalAlignment="Right" Style="{StaticResource SortHeaderButton}"
+                                Command="{Binding SortByCommand}" CommandParameter="{x:Static services:ProcessSortColumn.Disk}" />
+                        <Button Grid.Column="5" Content="PRIORITY" HorizontalAlignment="Right" Style="{StaticResource SortHeaderButton}"
+                                Command="{Binding SortByCommand}" CommandParameter="{x:Static services:ProcessSortColumn.Priority}" />
+                    </Grid>
+                </Border>
+
+                <!-- Virtualized Process Rows -->
+                <ListBox Grid.Row="2"
+                         ItemsSource="{Binding DisplayedItems}"
+                         SelectedItem="{Binding SelectedListItem, Mode=TwoWay}"
+                         ItemTemplateSelector="{StaticResource ProcessSelector}"
+                         MouseEnter="ProcessList_MouseEnter"
+                         MouseLeave="ProcessList_MouseLeave"
+                         Background="Transparent" BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         VirtualizingPanel.IsVirtualizing="True"
+                         VirtualizingPanel.VirtualizationMode="Recycling">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Margin" Value="0" />
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Grid Background="{TemplateBinding Background}">
+                                            <Border x:Name="SelBar" Width="3" HorizontalAlignment="Left"
+                                                    Background="{StaticResource AccentCpuBrush}" Visibility="Collapsed" />
+                                            <ContentPresenter />
+                                        </Grid>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter Property="Background" Value="#1B1E24" />
+                                                <Setter TargetName="SelBar" Property="Visibility" Value="Visible" />
+                                            </Trigger>
+                                            <MultiTrigger>
+                                                <MultiTrigger.Conditions>
+                                                    <Condition Property="IsMouseOver" Value="True" />
+                                                    <Condition Property="IsSelected" Value="False" />
+                                                </MultiTrigger.Conditions>
+                                                <Setter Property="Background" Value="#14161B" />
+                                            </MultiTrigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                </ListBox>
+            </Grid>
+
+            <!-- Right Inspector Drawer -->
+            <Border Grid.Column="2" Style="{StaticResource TelemetryCardBorder}" Padding="18"
+                    Visibility="{Binding HasSelectedProcess, Converter={StaticResource BoolToVis}}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <!-- Inspector Header -->
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Width="34" Height="34" CornerRadius="6"
+                                    Background="{Binding SelectedProcess.BadgeBackground}" Margin="0,0,10,0">
+                                <Grid>
+                                    <TextBlock Text="{Binding SelectedProcess.Initial}"
+                                               FontFamily="{StaticResource MonoFontFamily}" FontSize="15" FontWeight="Bold"
+                                               Foreground="{StaticResource AccentDiskBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding SelectedProcess.HasAppIcon}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <Image Source="{Binding SelectedProcess.AppIcon}" Width="26" Height="26"
+                                           RenderOptions.BitmapScalingMode="HighQuality"
+                                           Visibility="{Binding SelectedProcess.HasAppIcon, Converter={StaticResource BoolToVis}}" />
+                                </Grid>
+                            </Border>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding SelectedProcess.Name}" Style="{StaticResource CardTitleText}"
+                                           FontSize="15" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Style="{StaticResource MonoMutedText}" FontSize="11">
+                                    <Run Text="PID " />
+                                    <Run Text="{Binding SelectedProcess.Pid, Mode=OneWay}" />
+                                    <Run Text=" · running" />
+                                </TextBlock>
+                            </StackPanel>
+
+                            <Border Grid.Column="2" CornerRadius="4" Padding="7,3" VerticalAlignment="Top"
+                                    BorderBrush="{Binding SelectedProcess.HotBadgeBrush}" BorderThickness="1"
+                                    Background="#1AF59E0B"
+                                    Visibility="{Binding SelectedProcess.HasHotBadge, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding SelectedProcess.HotBadgeText}"
+                                           FontFamily="{StaticResource MonoFontFamily}" FontSize="10" FontWeight="SemiBold"
+                                           Foreground="{Binding SelectedProcess.HotBadgeBrush}" />
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Text="{Binding SelectedProcess.ExecutablePath}"
+                                   FontFamily="{StaticResource MonoFontFamily}" FontSize="10.5"
+                                   Foreground="{StaticResource TextMutedBrush}"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedProcess.ExecutablePath}"
+                                   Margin="0,0,0,8" />
+
+                        <!-- Publisher, Digital Signature & Quick Shell Actions -->
+                        <Border Background="{StaticResource BgRecessedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,10">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,4">
+                                    <TextBlock Text="SIGNATURE" FontFamily="{StaticResource MonoFontFamily}" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" />
+                                    <TextBlock Text="{Binding DetailVersionText}" Style="{StaticResource MonoMutedText}" FontSize="10" HorizontalAlignment="Right" />
+                                </Grid>
+                                <TextBlock Text="{Binding DetailSignatureStatusText}" FontFamily="{StaticResource UiFontFamily}"
+                                           FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsDetailSignatureVerified}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource AccentDiskBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsDetailSignatureWarning}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource AccentAlertBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="{Binding DetailDescriptionText}"
+                                           FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,2,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource MonoMutedText}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding DetailDescriptionText}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Quick Action Bar -->
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="6" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="6" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="0" Command="{Binding OpenSelectedLocationCommand}" Cursor="Hand">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                                                BorderThickness="1" CornerRadius="5" Padding="6,6">
+                                            <TextBlock Text="Open Location" FontFamily="{StaticResource UiFontFamily}" FontSize="11"
+                                                       Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                                        </Border>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+
+                            <Button Grid.Column="2" Command="{Binding ShowSelectedPropertiesCommand}" Cursor="Hand">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                                                BorderThickness="1" CornerRadius="5" Padding="6,6">
+                                            <TextBlock Text="Properties" FontFamily="{StaticResource UiFontFamily}" FontSize="11"
+                                                       Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+                                        </Border>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+
+                            <Button Grid.Column="4" Command="{Binding CopyProcessInfoCommand}" Cursor="Hand">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                                                BorderThickness="1" CornerRadius="5" Padding="6,6">
+                                            <TextBlock Text="Copy Info" FontFamily="{StaticResource UiFontFamily}" FontSize="11"
+                                                       Foreground="{StaticResource AccentRamBrush}" HorizontalAlignment="Center" />
+                                        </Border>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </Grid>
+
+                        <!-- Protected Process Notice -->
+                        <Border Background="#18150E" BorderBrush="#92400E" BorderThickness="1" CornerRadius="6"
+                                Padding="10,8" Margin="0,0,0,12"
+                                Visibility="{Binding IsProtectedProcessNotice, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="Protected or elevated system process · some paths &amp; handle controls require Admin."
+                                           FontFamily="{StaticResource UiFontFamily}" FontSize="11" Foreground="{StaticResource AccentAlertBrush}"
+                                           TextWrapping="Wrap" Margin="0,0,0,6" />
+                                <Button Content="Restart as Administrator" Command="{Binding RestartAsAdminCommand}"
+                                        HorizontalAlignment="Left" Padding="9,4" Background="{StaticResource AccentAlertBrush}"
+                                        Foreground="#0B0C0E" FontSize="11" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Stat Tiles -->
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Background="{StaticResource BgRecessedBrush}"
+                                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                                <StackPanel>
+                                    <TextBlock Text="THREADS" FontFamily="{StaticResource MonoFontFamily}" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" />
+                                    <TextBlock Text="{Binding SelectedProcess.ThreadCount}" FontFamily="{StaticResource UiFontFamily}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="2" Background="{StaticResource BgRecessedBrush}"
+                                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                                <StackPanel>
+                                    <TextBlock Text="HANDLES" FontFamily="{StaticResource MonoFontFamily}" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" />
+                                    <TextBlock Text="{Binding SelectedProcess.HandleCount}" FontFamily="{StaticResource UiFontFamily}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="4" Background="{StaticResource BgRecessedBrush}"
+                                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                                <StackPanel>
+                                    <TextBlock Text="STARTED" FontFamily="{StaticResource MonoFontFamily}" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" />
+                                    <TextBlock Text="{Binding SelectedProcess.StartedTimeText}" FontFamily="{StaticResource UiFontFamily}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Mini 30s Sparkline -->
+                        <Border BorderBrush="#1F2228" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,14">
+                            <lvc:CartesianChart Height="58"
+                                                Series="{Binding SparklineSeries}"
+                                                XAxes="{Binding SparklineXAxes}"
+                                                YAxes="{Binding SparklineYAxes}"
+                                                AnimationsSpeed="00:00:00"
+                                                ZoomMode="None"
+                                                TooltipPosition="Hidden"
+                                                Background="Transparent" />
+                        </Border>
+
+                        <!-- 5-Stop Priority Stepper -->
+                        <Grid Margin="0,0,0,6">
+                            <TextBlock Text="PRIORITY" FontFamily="{StaticResource MonoFontFamily}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
+                            <TextBlock Text="{Binding SelectedProcess.PriorityText}"
+                                       FontFamily="{StaticResource UiFontFamily}" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Right" />
+                        </Grid>
+
+                        <Grid Margin="0,4,0,2">
+                            <Border Height="2" Background="#2B2E36" VerticalAlignment="Center" Margin="14,0" />
+                            <UniformGrid Columns="5">
+                                <RadioButton GroupName="PriorityStops" IsChecked="{Binding IsPriorityLow, Mode=OneWay}"
+                                             Command="{Binding ChangePriorityCommand}"
+                                             CommandParameter="{x:Static models:ProcessPriorityLevel.Low}"
+                                             ToolTip="Low (Idle)" Style="{StaticResource PriorityStopRadioStyle}" HorizontalAlignment="Left" />
+                                <RadioButton GroupName="PriorityStops" IsChecked="{Binding IsPriorityBelowNormal, Mode=OneWay}"
+                                             Command="{Binding ChangePriorityCommand}"
+                                             CommandParameter="{x:Static models:ProcessPriorityLevel.BelowNormal}"
+                                             ToolTip="Below Normal" Style="{StaticResource PriorityStopRadioStyle}" HorizontalAlignment="Center" />
+                                <RadioButton GroupName="PriorityStops" IsChecked="{Binding IsPriorityNormal, Mode=OneWay}"
+                                             Command="{Binding ChangePriorityCommand}"
+                                             CommandParameter="{x:Static models:ProcessPriorityLevel.Normal}"
+                                             ToolTip="Normal" Style="{StaticResource PriorityStopRadioStyle}" HorizontalAlignment="Center" />
+                                <RadioButton GroupName="PriorityStops" IsChecked="{Binding IsPriorityAboveNormal, Mode=OneWay}"
+                                             Command="{Binding ChangePriorityCommand}"
+                                             CommandParameter="{x:Static models:ProcessPriorityLevel.AboveNormal}"
+                                             ToolTip="Above Normal" Style="{StaticResource PriorityStopRadioStyle}" HorizontalAlignment="Center" />
+                                <RadioButton GroupName="PriorityStops" IsChecked="{Binding IsPriorityHigh, Mode=OneWay}"
+                                             Command="{Binding ChangePriorityCommand}"
+                                             CommandParameter="{x:Static models:ProcessPriorityLevel.High}"
+                                             ToolTip="High" Style="{StaticResource PriorityStopRadioStyle}" HorizontalAlignment="Right" />
+                            </UniformGrid>
+                        </Grid>
+
+                        <Grid Margin="0,0,0,16">
+                            <TextBlock Text="Low" FontFamily="{StaticResource UiFontFamily}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
+                            <TextBlock Text="High" FontFamily="{StaticResource UiFontFamily}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Right" />
+                        </Grid>
+
+                        <!-- Child Processes Preview -->
+                        <TextBlock Text="CHILD PROCESSES" FontFamily="{StaticResource MonoFontFamily}" FontSize="10.5"
+                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,8" />
+
+                        <StackPanel Margin="0,0,0,16">
+                            <TextBlock Style="{StaticResource MonoValueText}" Margin="0,0,0,4">
+                                <Run Text="{Binding SelectedProcess.Name, Mode=OneWay}" />
+                                <Run Text=" " />
+                                <Run Text="{Binding SelectedProcess.Pid, Mode=OneWay}" Foreground="{StaticResource TextMutedBrush}" />
+                            </TextBlock>
+
+                            <ItemsControl ItemsSource="{Binding ChildProcesses}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Style="{StaticResource MonoMutedText}" Margin="2,2,0,2">
+                                            <Run Text="├─ " Foreground="{StaticResource TextMutedBrush}" />
+                                            <Run Text="{Binding DisplayName, Mode=OneWay}" Foreground="{StaticResource TextSecondaryBrush}" />
+                                            <Run Text=" " />
+                                            <Run Text="{Binding PidText, Mode=OneWay}" Foreground="{StaticResource TextMutedBrush}" />
+                                            <Run Text=" · " Foreground="{StaticResource TextMutedBrush}" />
+                                            <Run Text="{Binding MemoryText, Mode=OneWay}" />
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Text="No direct child processes" FontFamily="{StaticResource MonoFontFamily}"
+                                       FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ChildProcesses.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+
+                        <!-- Historical Process Resource Usage (from SQLite process_peak_samples) -->
+                        <Grid Margin="0,0,0,6">
+                            <TextBlock Text="PEAK HISTORY" FontFamily="{StaticResource MonoFontFamily}" FontSize="10.5"
+                                       Foreground="{StaticResource TextMutedBrush}" />
+                            <TextBlock Text="{Binding ProcessPeakSummaryText}" Style="{StaticResource MonoMutedText}"
+                                       FontSize="10" HorizontalAlignment="Right" />
+                        </Grid>
+
+                        <Border Background="{StaticResource BgRecessedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,14">
+                            <StackPanel>
+                                <ItemsControl ItemsSource="{Binding ProcessPeakHistory}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,2">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="82" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding OccurredLocalText}" Style="{StaticResource MonoMutedText}" FontSize="10" />
+                                                <TextBlock Grid.Column="1" Style="{StaticResource MonoValueText}" FontSize="10.5">
+                                                    <Run Text="{Binding CpuText, Mode=OneWay}" Foreground="{StaticResource AccentCpuBrush}" />
+                                                    <Run Text=" · " Foreground="{StaticResource TextMutedBrush}" />
+                                                    <Run Text="{Binding RamText, Mode=OneWay}" Foreground="{StaticResource AccentRamBrush}" />
+                                                </TextBlock>
+                                                <TextBlock Grid.Column="2" Text="{Binding TriggerReason}" Style="{StaticResource MonoMutedText}" FontSize="9.5" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Text="No historical resource spikes recorded for this process in the last 7 days."
+                                           FontSize="10.5" TextWrapping="Wrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource MonoMutedText}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ProcessPeakHistory.Count}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Action Feedback / Elevation Prompt -->
+                        <Border Background="#18150E" BorderBrush="#92400E" BorderThickness="1" CornerRadius="6"
+                                Padding="12,10" Margin="0,0,0,12"
+                                Visibility="{Binding HasActionFeedback, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding ActionFeedbackMessage}" FontFamily="{StaticResource UiFontFamily}"
+                                           FontSize="12" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                                <Button Content="Restart as Administrator"
+                                        Command="{Binding RestartAsAdminCommand}"
+                                        Margin="0,8,0,0" Padding="10,6" HorizontalAlignment="Left"
+                                        Background="{StaticResource AccentAlertBrush}" Foreground="#0B0C0E"
+                                        FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"
+                                        Visibility="{Binding RequiresElevation, Converter={StaticResource BoolToVis}}" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Trigger Button -->
+                        <Button Command="{Binding RequestEndProcessCommand}" Cursor="Hand" Margin="0,4,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="#1F1215" BorderBrush="#7F1D1D" BorderThickness="1"
+                                                        CornerRadius="6" Padding="14,10">
+                                                    <TextBlock Text="End process" FontFamily="{StaticResource UiFontFamily}"
+                                                               FontSize="12.5" FontWeight="SemiBold"
+                                                               Foreground="{StaticResource AccentDangerBrush}"
+                                                               HorizontalAlignment="Center" />
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ConfirmEndVisible}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+
+                        <!-- Inline Confirmation Card -->
+                        <Border Background="#1B1214" BorderBrush="#881337" BorderThickness="1" CornerRadius="8" Padding="14"
+                                Visibility="{Binding ConfirmEndVisible, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding ConfirmEndPrompt}"
+                                           FontFamily="{StaticResource UiFontFamily}" FontSize="12.5"
+                                           Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Button Grid.Column="0" Command="{Binding CancelEndProcessCommand}"
+                                            HorizontalAlignment="Stretch" Cursor="Hand">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="#23252C" BorderBrush="#383B44" BorderThickness="1"
+                                                        CornerRadius="6" Padding="10,9">
+                                                    <TextBlock Text="Cancel" FontFamily="{StaticResource UiFontFamily}"
+                                                               FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}"
+                                                               HorizontalAlignment="Center" />
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+
+                                    <Button Grid.Column="2" Command="{Binding ConfirmEndProcessCommand}"
+                                            HorizontalAlignment="Stretch" Cursor="Hand">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="#F43F5E" CornerRadius="6" Padding="10,9">
+                                                    <TextBlock Text="End process" FontFamily="{StaticResource UiFontFamily}"
+                                                               FontSize="12.5" FontWeight="SemiBold" Foreground="White"
+                                                               HorizontalAlignment="Center" />
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>
+

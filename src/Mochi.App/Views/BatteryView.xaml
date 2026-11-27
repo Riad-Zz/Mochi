@@ -1,0 +1,234 @@
+<UserControl x:Class="Mochi.App.Views.BatteryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
+             xmlns:controls="clr-namespace:Mochi.App.Controls"
+             Background="{StaticResource BgCanvasBrush}">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="26,20,26,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Grid.Row="0" Margin="0,0,0,18">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding PowerEyebrowText}" Style="{StaticResource PageEyebrowText}" />
+                    <TextBlock Text="Battery &amp; Power" Style="{StaticResource PageTitleText}" Margin="0,2,0,0" />
+                </StackPanel>
+
+                <Border Style="{StaticResource HeaderPillBorder}" Padding="14,0" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Width="7" Height="7" Fill="{Binding StateAccentBrush}" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding PowerStateBadge}" Style="{StaticResource MonoValueText}" Foreground="{Binding StateAccentBrush}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Desktop / No-Battery Clean Fallback -->
+            <Border Grid.Row="1" Padding="28,24">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource TelemetryCardBorder}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsBatteryPresent}" Value="False">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel>
+                    <TextBlock Text="AC Power — No System Battery Detected" Style="{StaticResource CardTitleText}" FontSize="17" Margin="0,0,0,6" />
+                    <TextBlock Text="{Binding StatusNotice}" FontFamily="{StaticResource UiFontFamily}" FontSize="13"
+                               Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,14" />
+                    <StackPanel Orientation="Horizontal">
+                        <Border Background="{StaticResource BgRecessedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,10,0">
+                            <TextBlock Style="{StaticResource MonoValueText}">
+                                <Run Text="AC LINE · " Foreground="{StaticResource TextMutedBrush}" /><Run Text="{Binding AcStatusText, Mode=OneWay}" />
+                            </TextBlock>
+                        </Border>
+                        <Border Background="{StaticResource BgRecessedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="12,8">
+                            <TextBlock Text="Unsupported battery metrics are omitted rather than estimated." Style="{StaticResource MonoMutedText}" />
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Laptop Battery Dashboard -->
+            <Grid Grid.Row="2" Visibility="{Binding IsBatteryPresent, Converter={StaticResource BoolToVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.45*" MinWidth="420" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="1*" MinWidth="310" />
+                </Grid.ColumnDefinitions>
+
+                <GridSplitter Grid.Column="1" Style="{StaticResource VerticalSplitGrip}" />
+
+                <!-- Left Column: Hero Charge Card + History Chart -->
+                <StackPanel Grid.Column="0">
+                    <!-- Hero Charge Meter -->
+                    <Border Style="{StaticResource TelemetryCardBorder}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,8">
+                                <TextBlock Text="Charge &amp; Discharge" Style="{StaticResource CardTitleText}" />
+                                <TextBlock Text="{Binding AcStatusText}" Style="{StaticResource MonoMutedText}" HorizontalAlignment="Right" />
+                            </Grid>
+
+                            <Grid Margin="0,0,0,12">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding ChargePercentDisplay}" Style="{StaticResource HeroNumberText}" FontSize="38" />
+                                    <TextBlock Text="%" FontFamily="{StaticResource UiFontFamily}" FontSize="18"
+                                               Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Bottom" Margin="5,0,0,6" />
+                                </StackPanel>
+
+                                <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding RemainingTimeText}" Style="{StaticResource MonoValueText}" HorizontalAlignment="Right" />
+                                    <TextBlock Text="{Binding DrainRateText, StringFormat={}Drain velocity · {0}}" Style="{StaticResource MonoMutedText}" HorizontalAlignment="Right" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Grid>
+
+                            <controls:SegmentedMeter Height="14" SegmentCount="46"
+                                                     Value="{Binding ChargePercent}" Maximum="100"
+                                                     ActiveBrush="{Binding StateAccentBrush}"
+                                                     InactiveBrush="{StaticResource MeterInactiveBrush}" />
+
+                            <Grid Margin="0,12,0,0">
+                                <TextBlock Text="{Binding LiveRateText, StringFormat={}Instant power rate: {0}}" Style="{StaticResource MonoMutedText}" />
+                                <TextBlock Text="{Binding StatusNotice}" Style="{StaticResource MonoMutedText}" Foreground="{StaticResource AccentAlertBrush}"
+                                           HorizontalAlignment="Right" Visibility="{Binding HasStatusNotice, Converter={StaticResource BoolToVis}}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Power Insights Summary Strip -->
+                    <Border Style="{StaticResource TelemetryCardBorder}" Margin="0,0,0,14">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="ON BATTERY TODAY" Style="{StaticResource MonoMutedText}" FontSize="10" />
+                                <TextBlock Text="{Binding TodayOnBatteryText}" FontFamily="{StaticResource UiFontFamily}" FontSize="19" FontWeight="SemiBold"
+                                           Foreground="{StaticResource AccentCpuBrush}" Margin="0,3,0,0" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="ON AC TODAY" Style="{StaticResource MonoMutedText}" FontSize="10" />
+                                <TextBlock Text="{Binding TodayOnAcText}" FontFamily="{StaticResource UiFontFamily}" FontSize="19" FontWeight="SemiBold"
+                                           Foreground="{StaticResource AccentRamBrush}" Margin="0,3,0,0" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="AVG DRAIN RATE" Style="{StaticResource MonoMutedText}" FontSize="10" />
+                                <TextBlock Text="{Binding AvgDrainRateText}" FontFamily="{StaticResource UiFontFamily}" FontSize="17" FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimaryBrush}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Battery Percentage History Chart -->
+                    <Border Style="{StaticResource TelemetryCardBorder}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <TextBlock Text="Battery History" Style="{StaticResource CardTitleText}" VerticalAlignment="Center" />
+                                <Border Style="{StaticResource HeaderPillBorder}" Padding="3" HorizontalAlignment="Right">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton Content="24H" GroupName="BatHist" IsChecked="{Binding Is24HoursSelected}" Style="{StaticResource WindowPillRadio}" />
+                                        <RadioButton Content="7D" GroupName="BatHist" IsChecked="{Binding Is7DaysSelected}" Style="{StaticResource WindowPillRadio}" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <lvc:CartesianChart Height="230"
+                                                Series="{Binding Series}"
+                                                XAxes="{Binding XAxes}"
+                                                YAxes="{Binding YAxes}"
+                                                AnimationsSpeed="00:00:00"
+                                                Background="Transparent" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Right Column: Health & Capacity + Power Alerts -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource TelemetryCardBorder}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Battery Health &amp; Capacity" Style="{StaticResource CardTitleText}" Margin="0,0,0,12" />
+
+                            <Grid Margin="0,0,0,9">
+                                <TextBlock Text="Design Capacity" Style="{StaticResource MonoMutedText}" />
+                                <TextBlock Text="{Binding DesignedCapacityText}" Style="{StaticResource MonoValueText}" HorizontalAlignment="Right" />
+                            </Grid>
+                            <Grid Margin="0,0,0,9">
+                                <TextBlock Text="Full Charge Capacity" Style="{StaticResource MonoMutedText}" />
+                                <TextBlock Text="{Binding FullChargeCapacityText}" Style="{StaticResource MonoValueText}" HorizontalAlignment="Right" />
+                            </Grid>
+                            <Grid Margin="0,0,0,9">
+                                <TextBlock Text="Estimated Health" Style="{StaticResource MonoMutedText}" />
+                                <TextBlock Text="{Binding HealthPercentText}" Style="{StaticResource MonoValueText}" Foreground="{StaticResource AccentDiskBrush}" HorizontalAlignment="Right" />
+                            </Grid>
+                            <Grid Margin="0,0,0,9">
+                                <TextBlock Text="Cycle Count" Style="{StaticResource MonoMutedText}" />
+                                <TextBlock Text="{Binding CycleCountText}" Style="{StaticResource MonoValueText}" HorizontalAlignment="Right" />
+                            </Grid>
+                            <Grid>
+                                <TextBlock Text="Voltage" Style="{StaticResource MonoMutedText}" />
+                                <TextBlock Text="{Binding VoltageText}" Style="{StaticResource MonoValueText}" HorizontalAlignment="Right" />
+                            </Grid>
+
+                            <TextBlock Text="{Binding HealthNoticeText}" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
+                                       Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,12,0,0"
+                                       Visibility="{Binding HasHealthNotice, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource TelemetryCardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="Battery Notifications" Style="{StaticResource CardTitleText}" Margin="0,0,0,14" />
+
+                            <!-- Low Alert -->
+                            <Grid Margin="0,0,0,4">
+                                <TextBlock Text="Low battery alert" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <TextBlock Text="{Binding LowThresholdPercent, StringFormat={}{0}%}" Style="{StaticResource MonoValueText}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <ui:ToggleSwitch IsChecked="{Binding NotifyOnLow, Mode=TwoWay}" />
+                                </StackPanel>
+                            </Grid>
+                            <Slider Minimum="10" Maximum="50" TickFrequency="5" IsSnapToTickEnabled="True"
+                                    Value="{Binding LowThresholdPercent, Mode=TwoWay}" Margin="0,0,0,14" />
+
+                            <!-- Critical Alert -->
+                            <Grid Margin="0,0,0,4">
+                                <TextBlock Text="Critical battery alert" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <TextBlock Text="{Binding CriticalThresholdPercent, StringFormat={}{0}%}" Style="{StaticResource MonoValueText}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <ui:ToggleSwitch IsChecked="{Binding NotifyOnCritical, Mode=TwoWay}" />
+                                </StackPanel>
+                            </Grid>
+                            <Slider Minimum="5" Maximum="25" TickFrequency="1" IsSnapToTickEnabled="True"
+                                    Value="{Binding CriticalThresholdPercent, Mode=TwoWay}" Margin="0,0,0,14" />
+
+                            <!-- Full Alert -->
+                            <Grid Margin="0,0,0,4">
+                                <TextBlock Text="Fully charged alert" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <TextBlock Text="{Binding FullThresholdPercent, StringFormat={}{0}%}" Style="{StaticResource MonoValueText}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <ui:ToggleSwitch IsChecked="{Binding NotifyOnFull, Mode=TwoWay}" />
+                                </StackPanel>
+                            </Grid>
+                            <Slider Minimum="80" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                    Value="{Binding FullThresholdPercent, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>
