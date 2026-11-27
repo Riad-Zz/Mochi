@@ -1,25 +1,30 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
+using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using SysMonitor.App.Services;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Models;
+using Mochi.App.Services;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Models;
 
-namespace SysMonitor.App.ViewModels;
+namespace Mochi.App.ViewModels;
 
 public enum UtilitiesSubTab
 {
     Startup,
     Cleaner,
     Thermals,
-    Monitors
+    Storage,
+    Monitors,
+    Settings
 }
 
 public sealed partial class UtilitiesViewModel : ObservableObject
 {
     public const string MinimizeToTraySettingKey = "minimize_to_tray";
+    public const string RetentionDaysSettingKey = "retention_days";
 
     private readonly IStartupManagerService _startupService;
     private readonly ITempCleanerService _tempCleanerService;
@@ -28,11 +33,16 @@ public sealed partial class UtilitiesViewModel : ObservableObject
     private readonly INavigationService _navigationService;
     private readonly IMiniMonitorController? _miniMonitorController;
     private readonly ITrayMonitorService? _trayService;
+    private readonly IHistoryRetentionService? _retentionService;
+    private readonly ITelemetryCoordinator? _telemetryCoordinator;
+    private readonly IStorageAnalyzerService? _storageService;
 
     private IReadOnlyList<StartupEntry> _allStartupEntries = Array.Empty<StartupEntry>();
     private IReadOnlyList<TempFileCandidate> _lastScannedCandidates = Array.Empty<TempFileCandidate>();
+    private readonly List<TempCandidateRowViewModel> _allTempRows = new();
     private bool _suppressTraySave;
     private bool _suppressMonitorSave;
+    private bool _suppressPrivacySave;
 
     [ObservableProperty] private UtilitiesSubTab _selectedTab = UtilitiesSubTab.Startup;
 
@@ -72,10 +82,20 @@ public sealed partial class UtilitiesViewModel : ObservableObject
     [ObservableProperty] private string _cleanFeedbackText = string.Empty;
     [ObservableProperty] private bool _hasCleanFeedback;
     [ObservableProperty] private bool _hasLockedFiles;
+    [ObservableProperty] private string _tempSearchText = string.Empty;
+    [ObservableProperty] private string _selectedTempCategory = "All";
+    [ObservableProperty] private string _tempSelectionStatsText = "No files scanned yet";
 
     // Thermals
     [ObservableProperty] private bool _thermalsSupported;
     [ObservableProperty] private string _thermalDiagnosticText = "Checking hardware sensors...";
+
+    // Settings & Privacy
+    [ObservableProperty] private int _selectedRetentionDays = 30;
+    [ObservableProperty] private int _selectedSamplingIntervalMs = 1000;
+    [ObservableProperty] private string _clearHistoryConfirmationText = string.Empty;
+    [ObservableProperty] private string _privacyFeedbackText = string.Empty;
+    [ObservableProperty] private bool _hasPrivacyFeedback;
 
     public UtilitiesViewModel(
         IStartupManagerService startupService,
@@ -84,7 +104,11 @@ public sealed partial class UtilitiesViewModel : ObservableObject
         ISettingsRepository settingsRepository,
         INavigationService navigationService,
         IMiniMonitorController? miniMonitorController = null,
-        ITrayMonitorService? trayService = null)
+        ITrayMonitorService? trayService = null,
+        IHistoryRetentionService? retentionService = null,
+        ITelemetryCoordinator? telemetryCoordinator = null,
+        StorageAnalyzerViewModel? storageAnalyzer = null,
+        IStorageAnalyzerService? storageService = null)
     {
         _startupService = startupService;
         _tempCleanerService = tempCleanerService;
@@ -93,6 +117,19 @@ public sealed partial class UtilitiesViewModel : ObservableObject
         _navigationService = navigationService;
         _miniMonitorController = miniMonitorController;
         _trayService = trayService;
+        _retentionService = retentionService;
+        _telemetryCoordinator = telemetryCoordinator;
+        _storageService = storageService;
+        StorageAnalyzer = storageAnalyzer;
+
+        if (_telemetryCoordinator is not null)
+        {
+            _suppressPrivacySave = true;
+            SelectedSamplingIntervalMs = SamplingIntervalOptions.Contains(_telemetryCoordinator.SamplingIntervalMs)
+                ? _telemetryCoordinator.SamplingIntervalMs
+                : 1000;
+            _suppressPrivacySave = false;
+        }
 
         if (_miniMonitorController is not null)
         {
@@ -106,15 +143,31 @@ public sealed partial class UtilitiesViewModel : ObservableObject
             SyncTrayModeToUi(_trayService.IconMode);
         }
 
+        _navigationService.UtilitiesTabRequested += (_, tab) => SelectTab(tab);
+        if (_navigationService.PendingUtilitiesSubTab is { } pendingTab)
+        {
+            SelectTab(pendingTab);
+            _navigationService.ClearPendingUtilitiesSubTab();
+        }
+
         _ = LoadInitialDataAsync();
     }
 
+    public StorageAnalyzerViewModel? StorageAnalyzer { get; }
+
     public int[] MiniRefreshOptions { get; } = [500, 1000, 2000, 5000];
+    public int[] RetentionDayOptions { get; } = [7, 30, 90, 365];
+    public int[] SamplingIntervalOptions { get; } = [500, 1000, 2000];
     public TrayIconMode[] TrayIconModes { get; } = [TrayIconMode.Brand, TrayIconMode.CpuPercent, TrayIconMode.RamPercent];
 
     public ObservableCollection<StartupEntryRowViewModel> StartupEntries { get; } = new();
+    public ObservableCollection<TempCandidateRowViewModel> ScannedTempFiles { get; } = new();
     public ObservableCollection<FileLockRowViewModel> LockedFiles { get; } = new();
     public ObservableCollection<ThermalReadingRowViewModel> ThermalReadings { get; } = new();
+    public string[] TempCategoryOptions { get; } = ["All", "User Temp", "Windows Temp"];
+
+    partial void OnTempSearchTextChanged(string value) => ApplyTempFilter();
+    partial void OnSelectedTempCategoryChanged(string value) => ApplyTempFilter();
 
     public bool IsStartupTab
     {
@@ -134,10 +187,89 @@ public sealed partial class UtilitiesViewModel : ObservableObject
         set { if (value) SwitchTab(UtilitiesSubTab.Thermals); }
     }
 
+    public bool IsStorageTab
+    {
+        get => SelectedTab == UtilitiesSubTab.Storage;
+        set { if (value) SwitchTab(UtilitiesSubTab.Storage); }
+    }
+
     public bool IsMonitorsTab
     {
         get => SelectedTab == UtilitiesSubTab.Monitors;
         set { if (value) SwitchTab(UtilitiesSubTab.Monitors); }
+    }
+
+    public bool IsSettingsTab
+    {
+        get => SelectedTab == UtilitiesSubTab.Settings;
+        set { if (value) SwitchTab(UtilitiesSubTab.Settings); }
+    }
+
+    partial void OnSelectedRetentionDaysChanged(int value)
+    {
+        if (_suppressPrivacySave)
+            return;
+
+        _ = PersistRetentionDaysAsync(value);
+    }
+
+    partial void OnSelectedSamplingIntervalMsChanged(int value)
+    {
+        if (_suppressPrivacySave || _telemetryCoordinator is null)
+            return;
+
+        _ = PersistSamplingRateAsync(value);
+    }
+
+    [RelayCommand]
+    private async Task PruneExpiredHistoryAsync()
+    {
+        if (_retentionService is null)
+            return;
+
+        int pruned = await _retentionService.EnforceRetentionAsync(SelectedRetentionDays);
+        PrivacyFeedbackText = $"Retention check complete · removed {pruned:N0} expired rows older than {SelectedRetentionDays} days.";
+        HasPrivacyFeedback = true;
+    }
+
+    [RelayCommand]
+    private async Task ClearAllLocalHistoryAsync()
+    {
+        if (_retentionService is null)
+            return;
+
+        if (!string.Equals(ClearHistoryConfirmationText?.Trim(), "CLEAR", StringComparison.OrdinalIgnoreCase))
+        {
+            PrivacyFeedbackText = "Type CLEAR in the confirmation box to wipe all local historical telemetry.";
+            HasPrivacyFeedback = true;
+            return;
+        }
+
+        int cleared = await _retentionService.ClearAllLocalHistoryAsync();
+        ClearHistoryConfirmationText = string.Empty;
+        PrivacyFeedbackText = $"Deleted {cleared:N0} local historical records across telemetry, timeline, usage, network, battery, and alerts.";
+        HasPrivacyFeedback = true;
+    }
+
+    private async Task PersistRetentionDaysAsync(int days)
+    {
+        await _settingsRepository.SetAsync(RetentionDaysSettingKey, days.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (_retentionService is not null)
+        {
+            int pruned = await _retentionService.EnforceRetentionAsync(days);
+            PrivacyFeedbackText = $"History retention saved ({days} days). Pruned {pruned:N0} expired records.";
+            HasPrivacyFeedback = true;
+        }
+    }
+
+    private async Task PersistSamplingRateAsync(int intervalMs)
+    {
+        if (_telemetryCoordinator is null)
+            return;
+
+        await _telemetryCoordinator.SetSamplingIntervalAsync(intervalMs);
+        PrivacyFeedbackText = $"Live sampling rate updated to {intervalMs} ms across Dashboard, Mini Monitor, and Tray.";
+        HasPrivacyFeedback = true;
     }
 
     partial void OnStartupSearchTextChanged(string value) => ApplyStartupFilter();
@@ -241,13 +373,18 @@ public sealed partial class UtilitiesViewModel : ObservableObject
         });
     }
 
+    public void SelectTab(UtilitiesSubTab tab)
+        => SwitchTab(tab);
+
     private void SwitchTab(UtilitiesSubTab tab)
     {
         SelectedTab = tab;
         OnPropertyChanged(nameof(IsStartupTab));
         OnPropertyChanged(nameof(IsCleanerTab));
         OnPropertyChanged(nameof(IsThermalsTab));
+        OnPropertyChanged(nameof(IsStorageTab));
         OnPropertyChanged(nameof(IsMonitorsTab));
+        OnPropertyChanged(nameof(IsSettingsTab));
 
         if (tab == UtilitiesSubTab.Thermals)
             _ = RefreshThermalsAsync();
@@ -259,6 +396,14 @@ public sealed partial class UtilitiesViewModel : ObservableObject
         _suppressTraySave = true;
         MinimizeToTray = !string.Equals(savedTray, "false", StringComparison.OrdinalIgnoreCase);
         _suppressTraySave = false;
+
+        string? savedRet = await _settingsRepository.GetAsync(RetentionDaysSettingKey);
+        if (int.TryParse(savedRet, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int retDays))
+        {
+            _suppressPrivacySave = true;
+            SelectedRetentionDays = RetentionDayOptions.Contains(retDays) ? retDays : 30;
+            _suppressPrivacySave = false;
+        }
 
         await RefreshStartupAsync();
         await RefreshThermalsAsync();
@@ -325,10 +470,7 @@ public sealed partial class UtilitiesViewModel : ObservableObject
         try
         {
             TempScanResult scan = await Task.Run(() => _tempCleanerService.ScanAsync());
-            _lastScannedCandidates = scan.Candidates;
-            HasScanResult = true;
-            RecoverableSizeText = FormatBytes(scan.TotalRecoverableBytes);
-            ScanSummaryText = $"{scan.TotalFiles:N0} temporary files found ({FormatBytes(scan.UserTempBytes)} user · {FormatBytes(scan.WindowsTempBytes)} Windows Temp)";
+            ApplyTempScanResult(scan, isRescan: false);
         }
         finally
         {
@@ -339,10 +481,49 @@ public sealed partial class UtilitiesViewModel : ObservableObject
     [RelayCommand]
     private async Task CleanTempAsync()
     {
-        if (IsCleaning || _lastScannedCandidates.Count == 0)
+        var selectedTargets = _allTempRows
+            .Where(r => r.IsSelected)
+            .Select(r => r.Model)
+            .ToList();
+
+        if (IsCleaning || selectedTargets.Count == 0)
             return;
 
-        await ExecuteCleanAsync(_lastScannedCandidates);
+        await ExecuteCleanAsync(selectedTargets);
+    }
+
+    [RelayCommand]
+    private void SelectAllTempFiles()
+    {
+        foreach (var row in ScannedTempFiles)
+            row.IsSelected = true;
+
+        RecalculateTempSelection();
+    }
+
+    [RelayCommand]
+    private void UnselectAllTempFiles()
+    {
+        foreach (var row in ScannedTempFiles)
+            row.IsSelected = false;
+
+        RecalculateTempSelection();
+    }
+
+    [RelayCommand]
+    private void OpenTempFileLocation(TempCandidateRowViewModel? row)
+    {
+        if (row is null)
+            return;
+
+        if (_storageService is not null)
+        {
+            if (!_storageService.OpenInExplorer(row.FullPath, out string? error))
+            {
+                CleanFeedbackText = error ?? $"Could not locate {row.FileName}.";
+                HasCleanFeedback = true;
+            }
+        }
     }
 
     [RelayCommand]
@@ -399,13 +580,93 @@ public sealed partial class UtilitiesViewModel : ObservableObject
             HasCleanFeedback = true;
 
             TempScanResult rescan = await Task.Run(() => _tempCleanerService.ScanAsync());
-            _lastScannedCandidates = rescan.Candidates;
-            RecoverableSizeText = FormatBytes(rescan.TotalRecoverableBytes);
-            ScanSummaryText = $"{rescan.TotalFiles:N0} temporary files remaining";
+            ApplyTempScanResult(rescan, isRescan: true);
         }
         finally
         {
             IsCleaning = false;
+        }
+    }
+
+    private void ApplyTempScanResult(TempScanResult scan, bool isRescan)
+    {
+        _lastScannedCandidates = scan.Candidates;
+        HasScanResult = true;
+
+        _allTempRows.Clear();
+        foreach (var c in scan.Candidates.OrderByDescending(x => x.SizeBytes))
+        {
+            var row = new TempCandidateRowViewModel(
+                c,
+                Path.GetFileName(c.FullPath),
+                c.FullPath,
+                FormatBytes(c.SizeBytes),
+                c.Category == TempFileCategory.UserTemp ? "User Temp" : "Windows Temp",
+                c.LastModifiedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+                onSelectionChanged: RecalculateTempSelection);
+            _allTempRows.Add(row);
+        }
+
+        ApplyTempFilter();
+        RecalculateTempSelection(scan, isRescan);
+    }
+
+    private void ApplyTempFilter()
+    {
+        string q = TempSearchText?.Trim() ?? string.Empty;
+        ScannedTempFiles.Clear();
+        foreach (var row in _allTempRows)
+        {
+            if (!string.Equals(SelectedTempCategory, "All", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(row.CategoryLabel, SelectedTempCategory, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (q.Length > 0 &&
+                !row.FileName.Contains(q, StringComparison.OrdinalIgnoreCase) &&
+                !row.FullPath.Contains(q, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            ScannedTempFiles.Add(row);
+        }
+    }
+
+    private void RecalculateTempSelection()
+        => RecalculateTempSelection(null, false);
+
+    private void RecalculateTempSelection(TempScanResult? scan, bool isRescan)
+    {
+        long selectedBytes = 0;
+        int selectedCount = 0;
+        long userSelected = 0;
+        long winSelected = 0;
+
+        foreach (var row in _allTempRows)
+        {
+            if (!row.IsSelected)
+                continue;
+
+            selectedCount++;
+            selectedBytes += row.Model.SizeBytes;
+            if (row.Model.Category == TempFileCategory.UserTemp)
+                userSelected += row.Model.SizeBytes;
+            else
+                winSelected += row.Model.SizeBytes;
+        }
+
+        RecoverableSizeText = FormatBytes(selectedBytes);
+        TempSelectionStatsText = $"{selectedCount:N0} of {_allTempRows.Count:N0} files selected ({FormatBytes(selectedBytes)})";
+
+        if (isRescan)
+        {
+            ScanSummaryText = $"{_allTempRows.Count:N0} temporary files remaining · {selectedCount:N0} selected ({FormatBytes(selectedBytes)})";
+        }
+        else if (scan is not null)
+        {
+            ScanSummaryText = $"{scan.TotalFiles:N0} temporary files found · {selectedCount:N0} selected ({FormatBytes(userSelected)} user · {FormatBytes(winSelected)} Windows Temp)";
+        }
+        else
+        {
+            ScanSummaryText = $"{_allTempRows.Count:N0} temporary files found · {selectedCount:N0} selected ({FormatBytes(userSelected)} user · {FormatBytes(winSelected)} Windows Temp)";
         }
     }
 
@@ -464,4 +725,38 @@ public sealed record FileLockRowViewModel(
 }
 
 public sealed record ThermalReadingRowViewModel(string SensorName, string Category, string TemperatureText, double Celsius);
+
+public sealed partial class TempCandidateRowViewModel : ObservableObject
+{
+    private readonly Action _onSelectionChanged;
+
+    [ObservableProperty] private bool _isSelected = true;
+
+    public TempCandidateRowViewModel(
+        TempFileCandidate model,
+        string fileName,
+        string fullPath,
+        string sizeText,
+        string categoryLabel,
+        string modifiedDateText,
+        Action onSelectionChanged)
+    {
+        Model = model;
+        FileName = fileName;
+        FullPath = fullPath;
+        SizeText = sizeText;
+        CategoryLabel = categoryLabel;
+        ModifiedDateText = modifiedDateText;
+        _onSelectionChanged = onSelectionChanged;
+    }
+
+    public TempFileCandidate Model { get; }
+    public string FileName { get; }
+    public string FullPath { get; }
+    public string SizeText { get; }
+    public string CategoryLabel { get; }
+    public string ModifiedDateText { get; }
+
+    partial void OnIsSelectedChanged(bool value) => _onSelectionChanged();
+}
 
