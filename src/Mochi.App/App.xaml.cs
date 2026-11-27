@@ -2,19 +2,19 @@ using System.IO;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using SysMonitor.App.Services;
-using SysMonitor.App.ViewModels;
-using SysMonitor.App.Views;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Services;
-using SysMonitor.Infrastructure.Bash;
-using SysMonitor.Infrastructure.Processes;
-using SysMonitor.Infrastructure.Storage;
-using SysMonitor.Infrastructure.Telemetry;
-using SysMonitor.Infrastructure.Tracking;
-using SysMonitor.Infrastructure.Utilities;
+using Mochi.App.Services;
+using Mochi.App.ViewModels;
+using Mochi.App.Views;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Services;
+using Mochi.Infrastructure.Bash;
+using Mochi.Infrastructure.Processes;
+using Mochi.Infrastructure.Storage;
+using Mochi.Infrastructure.Telemetry;
+using Mochi.Infrastructure.Tracking;
+using Mochi.Infrastructure.Utilities;
 
-namespace SysMonitor.App;
+namespace Mochi.App;
 
 public partial class App : Application
 {
@@ -27,8 +27,8 @@ public partial class App : Application
             LogCrash("DispatcherUnhandledException", args.Exception);
             args.Handled = true;
             MessageBox.Show(
-                $"SysMonitor encountered an unexpected error:\n{args.Exception.Message}",
-                "SysMonitor Error",
+                $"Mochi encountered an unexpected error:\n{args.Exception.Message}",
+                "Mochi Error",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         };
@@ -54,9 +54,12 @@ public partial class App : Application
                 services.AddSingleton<ITimelineRepository, SqliteTimelineRepository>();
                 services.AddSingleton<IHistoryRecorderService, HistoryBufferedWriter>();
                 services.AddSingleton<IHistoryRetentionService, HistoryRetentionService>();
+                services.AddSingleton<IDashboardLayoutService, DashboardLayoutService>();
+                services.AddSingleton<IResourceInsightsService, SqliteResourceInsightsService>();
 
                 // Telemetry, Processes, GPU, Utilities, Alerts & Bash Reporting
                 services.AddSingleton<IProcessService, WindowsProcessService>();
+                services.AddSingleton<IProcessMetadataService, WindowsProcessMetadataService>();
                 services.AddSingleton<IToastNotificationService, DesktopToastService>();
                 services.AddSingleton<IAlertEngine, AlertEvaluationEngine>();
                 services.AddSingleton<ISystemMetricsProvider, WindowsSystemMetricsProvider>();
@@ -66,6 +69,7 @@ public partial class App : Application
                 services.AddSingleton<IGpuMonitorService, WindowsGpuMonitorService>();
                 services.AddSingleton<IStartupManagerService, WindowsStartupManagerService>();
                 services.AddSingleton<ITempCleanerService, WindowsTempCleanerService>();
+                services.AddSingleton<IStorageAnalyzerService, WindowsStorageAnalyzerService>();
                 services.AddSingleton<IThermalSensorService, WindowsThermalSensorService>();
                 services.AddSingleton<IBashReportService, BashReportService>();
 
@@ -84,6 +88,7 @@ public partial class App : Application
                 services.AddSingleton<ITrayMonitorService, TrayMonitorService>();
                 services.AddSingleton<MainWindowViewModel>();
                 services.AddSingleton<DashboardViewModel>();
+                services.AddSingleton<FeaturesViewModel>();
                 services.AddSingleton<ProcessesViewModel>();
                 services.AddSingleton<NetworkViewModel>();
                 services.AddSingleton<TimelineViewModel>();
@@ -93,11 +98,13 @@ public partial class App : Application
                 services.AddSingleton<GpuViewModel>();
                 services.AddSingleton<ReportViewModel>();
                 services.AddSingleton<UtilitiesViewModel>();
+                services.AddSingleton<StorageAnalyzerViewModel>();
                 services.AddSingleton<MiniMonitorViewModel>();
                 services.AddSingleton<TrayPopupViewModel>();
 
                 // Views & Shell
                 services.AddSingleton<DashboardView>();
+                services.AddSingleton<FeaturesView>();
                 services.AddSingleton<ProcessesView>();
                 services.AddSingleton<NetworkView>();
                 services.AddSingleton<TimelineView>();
@@ -140,7 +147,7 @@ public partial class App : Application
         {
             string dir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "SysMonitor",
+                "Mochi",
                 "logs");
             Directory.CreateDirectory(dir);
             string file = Path.Combine(dir, "crash.log");

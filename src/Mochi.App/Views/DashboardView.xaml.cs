@@ -1,7 +1,7 @@
 using System.Windows.Controls;
-using SysMonitor.App.ViewModels;
+using Mochi.App.ViewModels;
 
-namespace SysMonitor.App.Views;
+namespace Mochi.App.Views;
 
 public partial class DashboardView : UserControl
 {

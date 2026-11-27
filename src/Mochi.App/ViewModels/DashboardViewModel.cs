@@ -9,17 +9,24 @@ using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
 using LiveChartsCore.SkiaSharpView.Painting.Effects;
 using SkiaSharp;
-using SysMonitor.App.Services;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Models;
+using Mochi.App.Controls;
+using Mochi.App.Services;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Models;
 
-namespace SysMonitor.App.ViewModels;
+namespace Mochi.App.ViewModels;
 
 public sealed partial class DashboardViewModel : ObservableObject, IDisposable
 {
     private readonly ITelemetryCoordinator _telemetry;
     private readonly INavigationService _navigationService;
     private readonly IProcessIconProvider? _iconProvider;
+    private readonly IDashboardLayoutService? _layoutService;
+    private readonly IResourceInsightsService? _insightsService;
+
+    private DashboardLayoutConfig _layoutConfig = DashboardLayoutConfig.CreateDefault();
+    private bool _suppressPresetSave;
+    private int _insightTickCounter;
 
     private readonly ObservableCollection<ObservableValue> _cpuPoints = new();
     private readonly ObservableCollection<ObservableValue> _ramPoints = new();
@@ -123,20 +130,39 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _activeAlertActionLabel = "Inspect process →";
 
+    [ObservableProperty]
+    private bool _isCustomizeMode;
+
+    [ObservableProperty]
+    private DashboardLayoutPreset _selectedLayoutPreset = DashboardLayoutPreset.Balanced;
+
+    [ObservableProperty]
+    private string _insightsStatusText = "Collecting baseline data...";
+
     public DashboardViewModel(
         ITelemetryCoordinator telemetry,
         INavigationService navigationService,
         IAlertEngine? alertEngine = null,
-        IProcessIconProvider? iconProvider = null)
+        IProcessIconProvider? iconProvider = null,
+        IDashboardLayoutService? layoutService = null,
+        IResourceInsightsService? insightsService = null)
     {
         _telemetry = telemetry;
         _navigationService = navigationService;
         _alertEngine = alertEngine;
         _iconProvider = iconProvider;
+        _layoutService = layoutService;
+        _insightsService = insightsService;
 
         Series = BuildSeries();
         XAxes = BuildXAxes();
         YAxes = BuildYAxes();
+
+        RebuildLayoutCollections();
+        if (_layoutService is not null)
+            _ = LoadSavedLayoutAsync();
+        if (_insightsService is not null)
+            _ = RefreshInsightsAsync();
 
         _telemetry.SnapshotReceived += OnSnapshotReceived;
         _telemetry.FrameReceived += OnFrameReceived;
@@ -167,10 +193,199 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         if (_spotlightAlert is not { } alert)
             return;
 
-        if (alert.RuleId is AlertRuleId.NetworkDownload or AlertRuleId.NetworkUpload)
+        if (alert.RuleId == AlertRuleId.BatteryLow)
+            _navigationService.Navigate(AppRoute.Battery);
+        else if (alert.RuleId is AlertRuleId.NetworkDownload or AlertRuleId.NetworkUpload && alert.ProcessRuleId is null)
             _navigationService.Navigate(AppRoute.Network);
         else
             _navigationService.NavigateToProcess(alert.Pid, alert.ProcessStartTimeUtc);
+    }
+
+    [RelayCommand]
+    private void ToggleCustomizeMode()
+    {
+        IsCustomizeMode = !IsCustomizeMode;
+        RebuildLayoutCollections();
+    }
+
+    [RelayCommand]
+    private void MoveCardUp(DashboardCardSlotViewModel? slot)
+    {
+        if (slot is null)
+            return;
+
+        ShiftCardOrder(slot.CardId, -1);
+    }
+
+    [RelayCommand]
+    private void MoveCardDown(DashboardCardSlotViewModel? slot)
+    {
+        if (slot is null)
+            return;
+
+        ShiftCardOrder(slot.CardId, +1);
+    }
+
+    [RelayCommand]
+    private void SwapCardColumn(DashboardCardSlotViewModel? slot)
+    {
+        if (slot is null)
+            return;
+
+        var list = _layoutConfig.Cards.ToList();
+        int idx = list.FindIndex(c => c.CardId == slot.CardId);
+        if (idx < 0)
+            return;
+
+        DashboardColumnSide nextCol = list[idx].Column == DashboardColumnSide.Left
+            ? DashboardColumnSide.Right
+            : DashboardColumnSide.Left;
+        int maxOrder = list.Where(c => c.Column == nextCol).Select(c => c.Order).DefaultIfEmpty(-1).Max();
+        list[idx] = list[idx] with { Column = nextCol, Order = maxOrder + 1 };
+
+        ApplyAndPersistLayout(_layoutConfig with { Cards = list });
+    }
+
+    [RelayCommand]
+    private void HideCard(DashboardCardSlotViewModel? slot)
+    {
+        if (slot is null)
+            return;
+
+        ToggleCardById(slot.CardId, forceValue: false);
+    }
+
+    [RelayCommand]
+    private void ToggleCardVisibility(string? cardId)
+    {
+        if (string.IsNullOrWhiteSpace(cardId))
+            return;
+
+        ToggleCardById(cardId, forceValue: null);
+    }
+
+    [RelayCommand]
+    private async Task ResetLayoutAsync()
+    {
+        DashboardLayoutConfig defaults = _layoutService is not null
+            ? await _layoutService.ResetAsync()
+            : DashboardLayoutConfig.CreateDefault();
+
+        _suppressPresetSave = true;
+        _layoutConfig = defaults;
+        SelectedLayoutPreset = defaults.Preset;
+        _suppressPresetSave = false;
+        RebuildLayoutCollections();
+    }
+
+    partial void OnSelectedLayoutPresetChanged(DashboardLayoutPreset value)
+    {
+        if (_suppressPresetSave)
+            return;
+
+        ApplyAndPersistLayout(DashboardLayoutConfig.CreateDefault(value));
+    }
+
+    private async Task LoadSavedLayoutAsync()
+    {
+        if (_layoutService is null)
+            return;
+
+        try
+        {
+            DashboardLayoutConfig loaded = await _layoutService.LoadAsync();
+            void Apply()
+            {
+                _suppressPresetSave = true;
+                _layoutConfig = loaded;
+                SelectedLayoutPreset = loaded.Preset;
+                _suppressPresetSave = false;
+                RebuildLayoutCollections();
+            }
+
+            if (Application.Current is { Dispatcher: { } dispatcher } && !dispatcher.CheckAccess())
+                await dispatcher.InvokeAsync(Apply);
+            else
+                Apply();
+        }
+        catch
+        {
+            // Keep default layout on transient read failure.
+        }
+    }
+
+    private void ShiftCardOrder(string cardId, int direction)
+    {
+        var list = _layoutConfig.Cards.ToList();
+        var target = list.FirstOrDefault(c => c.CardId == cardId);
+        if (target is null)
+            return;
+
+        var sameColumn = list
+            .Where(c => c.Column == target.Column && (IsCustomizeMode || c.IsVisible))
+            .OrderBy(c => c.Order)
+            .ToList();
+
+        int pos = sameColumn.FindIndex(c => c.CardId == cardId);
+        int swapPos = pos + direction;
+        if (pos < 0 || swapPos < 0 || swapPos >= sameColumn.Count)
+            return;
+
+        var a = sameColumn[pos];
+        var b = sameColumn[swapPos];
+
+        int idxA = list.FindIndex(c => c.CardId == a.CardId);
+        int idxB = list.FindIndex(c => c.CardId == b.CardId);
+        list[idxA] = a with { Order = b.Order };
+        list[idxB] = b with { Order = a.Order };
+
+        ApplyAndPersistLayout(_layoutConfig with { Cards = list });
+    }
+
+    private void ToggleCardById(string cardId, bool? forceValue)
+    {
+        var list = _layoutConfig.Cards.ToList();
+        int idx = list.FindIndex(c => c.CardId == cardId);
+        if (idx < 0)
+            return;
+
+        bool nextVisible = forceValue ?? !list[idx].IsVisible;
+        list[idx] = list[idx] with { IsVisible = nextVisible };
+        ApplyAndPersistLayout(_layoutConfig with { Cards = list });
+    }
+
+    private void ApplyAndPersistLayout(DashboardLayoutConfig raw)
+    {
+        DashboardLayoutConfig normalized = _layoutService is not null
+            ? _layoutService.Normalize(raw)
+            : raw;
+
+        _layoutConfig = normalized;
+        RebuildLayoutCollections();
+        if (_layoutService is not null)
+            _ = _layoutService.SaveAsync(normalized);
+    }
+
+    private void RebuildLayoutCollections()
+    {
+        LeftColumnCards.Clear();
+        RightColumnCards.Clear();
+        AllCardToggles.Clear();
+
+        foreach (var card in _layoutConfig.Cards.OrderBy(c => c.Column).ThenBy(c => c.Order))
+        {
+            AllCardToggles.Add(new DashboardCardToggleViewModel(card.CardId, card.DisplayTitle, card.IsVisible));
+
+            bool hardwareAllowed = card.CardId != DashboardCardIds.BatteryCard || HasBattery || IsCustomizeMode;
+            if (!card.IsVisible || !hardwareAllowed)
+                continue;
+
+            var slot = new DashboardCardSlotViewModel(card.CardId, card.DisplayTitle, card.Column, this);
+            if (card.Column == DashboardColumnSide.Left)
+                LeftColumnCards.Add(slot);
+            else
+                RightColumnCards.Add(slot);
+        }
     }
 
     [RelayCommand]
@@ -180,6 +395,39 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void OpenBatteryMonitor()
         => _navigationService.Navigate(AppRoute.Battery);
+
+    [RelayCommand]
+    private void OpenTimeline()
+        => _navigationService.Navigate(AppRoute.Timeline);
+
+    public async Task RefreshInsightsAsync()
+    {
+        if (_insightsService is null)
+            return;
+
+        try
+        {
+            ResourceInsightsReport report = await _insightsService.ComputeInsightsAsync().ConfigureAwait(false);
+            var rows = report.Cards.Take(3).Select(InsightCardRowViewModel.FromModel).ToList();
+
+            void Apply()
+            {
+                InsightsStatusText = report.BaselineStatusText;
+                ResourceInsights.Clear();
+                foreach (var r in rows)
+                    ResourceInsights.Add(r);
+            }
+
+            if (Application.Current is { Dispatcher: { } dispatcher } && !dispatcher.CheckAccess())
+                await dispatcher.InvokeAsync(Apply);
+            else
+                Apply();
+        }
+        catch
+        {
+            // Insights failures stay isolated from live telemetry UI.
+        }
+    }
 
     private void OnAlertStateChanged(object? sender, EventArgs e)
     {
@@ -208,23 +456,29 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
             AlertRuleId.Memory => "RAM THRESHOLD",
             AlertRuleId.Disk => "DISK THRESHOLD",
             AlertRuleId.NetworkDownload or AlertRuleId.NetworkUpload => "NETWORK THRESHOLD",
+            AlertRuleId.BatteryLow => "BATTERY THRESHOLD",
             _ => "RESOURCE THRESHOLD"
         };
 
-        ActiveAlertActionLabel = alert.RuleId is AlertRuleId.NetworkDownload or AlertRuleId.NetworkUpload
-            ? "Open Network →"
-            : "Inspect process →";
+        ActiveAlertActionLabel = alert.RuleId == AlertRuleId.BatteryLow
+            ? "Open Battery →"
+            : alert.RuleId is AlertRuleId.NetworkDownload or AlertRuleId.NetworkUpload && alert.ProcessRuleId is null
+                ? "Open Network →"
+                : "Inspect process →";
 
         ActiveAlertTitle = $"ALERT · {metricTag}";
-        ActiveAlertDescription = alert.RuleId switch
-        {
-            AlertRuleId.Cpu => $"{alert.ProcessName} has held {alert.CurrentValue:0.0}% CPU for {alert.SecondsOverLimit} s (limit {alert.ThresholdValue:0}%).",
-            AlertRuleId.Memory => $"{alert.ProcessName} has held {alert.CurrentValue:0.0} GB for {alert.SecondsOverLimit} s (limit {alert.ThresholdValue:0.#} GB).",
-            AlertRuleId.Disk => $"{alert.ProcessName} has averaged {alert.CurrentValue:0.0} MB/s for {alert.SecondsOverLimit} s (limit {alert.ThresholdValue:0} MB/s).",
-            AlertRuleId.NetworkDownload => $"{alert.ProcessName} sustained ↓ {alert.CurrentValue:0.0} Mbps for {alert.SecondsOverLimit} s (limit {alert.ThresholdValue:0} Mbps).",
-            AlertRuleId.NetworkUpload => $"{alert.ProcessName} sustained ↑ {alert.CurrentValue:0.0} Mbps for {alert.SecondsOverLimit} s (limit {alert.ThresholdValue:0} Mbps).",
-            _ => alert.ProcessName
-        };
+        ActiveAlertDescription = !string.IsNullOrWhiteSpace(alert.Explanation)
+            ? alert.Explanation
+            : alert.RuleId switch
+            {
+                AlertRuleId.Cpu => $"{alert.ProcessName} has held {alert.CurrentValue:0.0}% CPU for {alert.SecondsOverLimit} s (limit {alert.ThresholdValue:0}%).",
+                AlertRuleId.Memory => $"{alert.ProcessName} has held {alert.CurrentValue:0.0} GB for {alert.SecondsOverLimit} s (limit {alert.ThresholdValue:0.#} GB).",
+                AlertRuleId.Disk => $"{alert.ProcessName} has averaged {alert.CurrentValue:0.0} MB/s for {alert.SecondsOverLimit} s (limit {alert.ThresholdValue:0} MB/s).",
+                AlertRuleId.NetworkDownload => $"{alert.ProcessName} sustained ↓ {alert.CurrentValue:0.0} Mbps for {alert.SecondsOverLimit} s (limit {alert.ThresholdValue:0} Mbps).",
+                AlertRuleId.NetworkUpload => $"{alert.ProcessName} sustained ↑ {alert.CurrentValue:0.0} Mbps for {alert.SecondsOverLimit} s (limit {alert.ThresholdValue:0} Mbps).",
+                AlertRuleId.BatteryLow => $"System battery dropped to {alert.CurrentValue:0}% (limit {alert.ThresholdValue:0}%).",
+                _ => alert.ProcessName
+            };
     }
 
     public ISeries[] Series { get; }
@@ -232,6 +486,14 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     public Axis[] XAxes { get; }
 
     public Axis[] YAxes { get; }
+
+    public DashboardLayoutPreset[] LayoutPresetOptions { get; } =
+        [DashboardLayoutPreset.Balanced, DashboardLayoutPreset.Compact, DashboardLayoutPreset.TelemetryFocus];
+
+    public ObservableCollection<DashboardCardSlotViewModel> LeftColumnCards { get; } = new();
+    public ObservableCollection<DashboardCardSlotViewModel> RightColumnCards { get; } = new();
+    public ObservableCollection<DashboardCardToggleViewModel> AllCardToggles { get; } = new();
+    public ObservableCollection<InsightCardRowViewModel> ResourceInsights { get; } = new();
 
     public ObservableCollection<DriveItemViewModel> Drives { get; } = new();
 
@@ -418,6 +680,8 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
                 ApplyNetworkSnapshot(frame.Network);
             if (frame.Battery is not null)
                 ApplyBatterySnapshot(frame.Battery);
+            if (_insightsService is not null && (++_insightTickCounter % 60) == 0)
+                _ = RefreshInsightsAsync();
         }
 
         if (frame.Network is null && frame.Battery is null)
@@ -431,7 +695,11 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
 
     private void ApplyBatterySnapshot(BatterySnapshot bat)
     {
+        bool changedPresence = HasBattery != bat.IsBatteryPresent;
         HasBattery = bat.IsBatteryPresent;
+        if (changedPresence)
+            RebuildLayoutCollections();
+
         if (!bat.IsBatteryPresent)
             return;
 
@@ -615,6 +883,17 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
             _alertEngine.StateChanged -= OnAlertStateChanged;
     }
 }
+
+public sealed record DashboardCardSlotViewModel(
+    string CardId,
+    string DisplayTitle,
+    DashboardColumnSide Column,
+    DashboardViewModel Host);
+
+public sealed record DashboardCardToggleViewModel(
+    string CardId,
+    string DisplayTitle,
+    bool IsVisible);
 
 public sealed partial class DriveItemViewModel : ObservableObject
 {

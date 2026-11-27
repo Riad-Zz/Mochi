@@ -12,15 +12,17 @@ using LiveChartsCore.SkiaSharpView.Painting;
 using LiveChartsCore.SkiaSharpView.Painting.Effects;
 using Microsoft.Win32;
 using SkiaSharp;
-using SysMonitor.Core.Interfaces;
-using SysMonitor.Core.Models;
+using Mochi.App.Controls;
+using Mochi.Core.Interfaces;
+using Mochi.Core.Models;
 
-namespace SysMonitor.App.ViewModels;
+namespace Mochi.App.ViewModels;
 
 public sealed partial class TimelineViewModel : ObservableObject
 {
     private readonly ITimelineRepository _timelineRepository;
     private readonly IHistoryRecorderService? _recorder;
+    private readonly IResourceInsightsService? _insightsService;
 
     private readonly ObservableCollection<DateTimePoint> _cpuPoints = new();
     private readonly ObservableCollection<DateTimePoint> _ramPoints = new();
@@ -63,11 +65,16 @@ public sealed partial class TimelineViewModel : ObservableObject
     [ObservableProperty] private string _statusFeedback = string.Empty;
     [ObservableProperty] private bool _hasStatusFeedback;
     [ObservableProperty] private bool _hasNoSamples;
+    [ObservableProperty] private string _insightsStatusText = "Collecting baseline data...";
 
-    public TimelineViewModel(ITimelineRepository timelineRepository, IHistoryRecorderService? recorder = null)
+    public TimelineViewModel(
+        ITimelineRepository timelineRepository,
+        IHistoryRecorderService? recorder = null,
+        IResourceInsightsService? insightsService = null)
     {
         _timelineRepository = timelineRepository;
         _recorder = recorder;
+        _insightsService = insightsService;
 
         MainSeries = BuildMainSeries();
         MainXAxes = BuildMainXAxes();
@@ -95,6 +102,8 @@ public sealed partial class TimelineViewModel : ObservableObject
     public ObservableCollection<PeakPeriodRow> PeakPeriods { get; } = new();
     public ObservableCollection<TimelineEventRow> FilteredEvents { get; } = new();
     public ObservableCollection<ProcessPeakSample> SelectedPeakCulprits { get; } = new();
+    public ObservableCollection<InsightCardRowViewModel> ResourceInsights { get; } = new();
+    public ObservableCollection<BaselineStatRow> BaselineStats { get; } = new();
 
     public bool IsDaySelected { get => SelectedTimeframe == TimelineTimeframe.Day; set { if (value) SwitchTimeframe(TimelineTimeframe.Day); } }
     public bool IsWeekSelected { get => SelectedTimeframe == TimelineTimeframe.Week; set { if (value) SwitchTimeframe(TimelineTimeframe.Week); } }
@@ -206,6 +215,33 @@ public sealed partial class TimelineViewModel : ObservableObject
 
         if (IsCompareMode)
             await RefreshComparisonAsync();
+
+        if (_insightsService is not null)
+        {
+            var report = await _insightsService.ComputeInsightsAsync();
+            void ApplyInsights()
+            {
+                InsightsStatusText = report.BaselineStatusText;
+                ResourceInsights.Clear();
+                foreach (var c in report.Cards)
+                    ResourceInsights.Add(InsightCardRowViewModel.FromModel(c));
+
+                BaselineStats.Clear();
+                foreach (var b in report.Comparisons)
+                {
+                    BaselineStats.Add(new BaselineStatRow(
+                        b.MetricName,
+                        $"{b.TodayAvg:0.0} {b.Unit}",
+                        $"μ {b.BaselineAvg:0.0} {b.Unit}",
+                        $"P95 {b.P95:0.0} {b.Unit} (σ {b.BaselineStdDev:0.0})"));
+                }
+            }
+
+            if (Application.Current is { Dispatcher: { } d2 } && !d2.CheckAccess())
+                await d2.InvokeAsync(ApplyInsights);
+            else
+                ApplyInsights();
+        }
     }
 
     [RelayCommand]
@@ -313,7 +349,7 @@ public sealed partial class TimelineViewModel : ObservableObject
         var dialog = new SaveFileDialog
         {
             Filter = "CSV files (*.csv)|*.csv",
-            FileName = $"sysmonitor-timeline-{SelectedTimeframe.ToString().ToLowerInvariant()}-{ReferenceDateTime:yyyyMMdd}.csv",
+            FileName = $"mochi-timeline-{SelectedTimeframe.ToString().ToLowerInvariant()}-{ReferenceDateTime:yyyyMMdd}.csv",
             Title = "Export Resource Timeline History"
         };
 
@@ -564,4 +600,10 @@ public sealed record TimelineEventRow(
     string Title,
     string Detail,
     Brush SeverityBrush);
+
+public sealed record BaselineStatRow(
+    string MetricName,
+    string TodayText,
+    string BaselineMeanText,
+    string DistributionText);
 

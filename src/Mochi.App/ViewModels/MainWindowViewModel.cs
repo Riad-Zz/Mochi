@@ -2,11 +2,11 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
-using SysMonitor.App.Services;
-using SysMonitor.App.Views;
-using SysMonitor.Core.Interfaces;
+using Mochi.App.Services;
+using Mochi.App.Views;
+using Mochi.Core.Interfaces;
 
-namespace SysMonitor.App.ViewModels;
+namespace Mochi.App.ViewModels;
 
 public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 {
@@ -51,6 +51,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         get => SelectedRoute == AppRoute.Dashboard;
         set { if (value) NavigateCommand.Execute(AppRoute.Dashboard); }
+    }
+
+    public bool IsFeaturesSelected
+    {
+        get => SelectedRoute == AppRoute.Features;
+        set { if (value) NavigateCommand.Execute(AppRoute.Features); }
     }
 
     public bool IsProcessesSelected
@@ -125,6 +131,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         SelectedRoute = route;
         OnPropertyChanged(nameof(IsDashboardSelected));
+        OnPropertyChanged(nameof(IsFeaturesSelected));
         OnPropertyChanged(nameof(IsProcessesSelected));
         OnPropertyChanged(nameof(IsNetworkSelected));
         OnPropertyChanged(nameof(IsTimelineSelected));
@@ -138,6 +145,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         CurrentPageTitle = route switch
         {
             AppRoute.Dashboard => "Dashboard",
+            AppRoute.Features => "Features & Tools",
             AppRoute.Processes => "Process Manager",
             AppRoute.Network => "Network Monitor",
             AppRoute.Timeline => "Timeline & History",
@@ -156,6 +164,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         CurrentView = route switch
         {
             AppRoute.Dashboard => _services.GetRequiredService<DashboardView>(),
+            AppRoute.Features => _services.GetRequiredService<FeaturesView>(),
             AppRoute.Processes => _services.GetRequiredService<ProcessesView>(),
             AppRoute.Network => _services.GetRequiredService<NetworkView>(),
             AppRoute.Timeline => _services.GetRequiredService<TimelineView>(),
