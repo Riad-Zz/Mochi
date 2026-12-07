@@ -32,7 +32,7 @@
   <img src="https://img.shields.io/badge/Git_Bash_CLI-4EAA25?style=for-the-badge&logo=gnubash&logoColor=white" alt="Git Bash" />
 </p>
 
-> **Release Status:** No compiled standalone installer / GitHub Release is published yet. End-user packaging (so anyone can download and run Mochi on Windows with zero code setup) is scheduled for the next phase. For now, Mochi runs locally from source with the .NET 8 SDK.
+> **Download & Install:** Download the latest Windows x64 `.exe` installer from [GitHub Releases](https://github.com/Riad-Zz/Mochi/releases/latest) (self-contained, no `.NET` SDK required). *(Note: unsigned builds trigger a Windows Defender SmartScreen prompt: click **More info -> Run anyway** to install. PCs with Windows 11 Smart App Control actively enforcing require a publicly trusted code-signing certificate.)*
 
 ---
 
@@ -207,7 +207,7 @@ Mochi/
 
 ## How to Run Locally
 
-> All commands below target **from-source execution & development on Windows 10/11**. Pre-packaged end-user installers will be added in the next release phase.
+> End users can download the `.exe` installer directly from [GitHub Releases](https://github.com/Riad-Zz/Mochi/releases/latest). The commands below target **from-source execution, local builds, and installer packaging on Windows 10/11**.
 
 ### Prerequisites
 
@@ -237,6 +237,13 @@ Mochi/
    ```powershell
    dotnet build src/Mochi.App -c Release
    ```
+
+4. **Build the standalone Windows `.exe` installer (requires [Inno Setup 6](https://jrsoftware.org/isinfo.php))**
+   ```powershell
+   .\scripts\build-installer.ps1
+   ```
+
+   _Produces a self-contained installer at `artifacts/Mochi-Setup-<version>-win-x64.exe` (bundles the .NET 8 desktop runtime, desktop/Start Menu shortcut options, optional Windows startup toggle, and clean uninstaller). Pass `-CertThumbprint <SHA1>` to sign both app binaries and the installer._
 
 ---
 

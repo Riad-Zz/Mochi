@@ -22,6 +22,11 @@
     <RootNamespace>Mochi.App</RootNamespace>
     <Product>Mochi</Product>
     <Title>Mochi</Title>
+    <Version Condition="'$(Version)' == ''">1.0.0</Version>
+    <Authors>Md.Riadul Islam Riad</Authors>
+    <Company>Mochi</Company>
+    <Description>Native Windows System Monitor, Process Inspector, Resource Analytics &amp; Storage Analyzer</Description>
+    <RepositoryUrl>https://github.com/Riad-Zz/Mochi</RepositoryUrl>
     <ApplicationIcon>Assets\mochi.ico</ApplicationIcon>
     <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <Nullable>enable</Nullable>

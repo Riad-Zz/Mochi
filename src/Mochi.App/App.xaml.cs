@@ -130,6 +130,14 @@ public partial class App : Application
         mainWindow.Show();
     }
 
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        if (MainWindow is MainWindow mw)
+            mw.AllowExit();
+
+        base.OnSessionEnding(e);
+    }
+
     protected override async void OnExit(ExitEventArgs e)
     {
         if (MainWindow is MainWindow mw)
