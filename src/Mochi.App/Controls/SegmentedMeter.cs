@@ -9,6 +9,10 @@ namespace Mochi.App.Controls;
 /// </summary>
 public sealed class SegmentedMeter : FrameworkElement
 {
+    public static readonly DependencyProperty MinimumProperty = DependencyProperty.Register(
+        nameof(Minimum), typeof(double), typeof(SegmentedMeter),
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
         nameof(Value), typeof(double), typeof(SegmentedMeter),
         new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -32,6 +36,16 @@ public sealed class SegmentedMeter : FrameworkElement
     public static readonly DependencyProperty ThresholdValueProperty = DependencyProperty.Register(
         nameof(ThresholdValue), typeof(double?), typeof(SegmentedMeter),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty ThresholdBrushProperty = DependencyProperty.Register(
+        nameof(ThresholdBrush), typeof(Brush), typeof(SegmentedMeter),
+        new FrameworkPropertyMetadata(new SolidColorBrush(Color.FromRgb(0xF1, 0xF5, 0xF9)), FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public double Minimum
+    {
+        get => (double)GetValue(MinimumProperty);
+        set => SetValue(MinimumProperty, value);
+    }
 
     public double Value
     {
@@ -69,6 +83,12 @@ public sealed class SegmentedMeter : FrameworkElement
         set => SetValue(ThresholdValueProperty, value);
     }
 
+    public Brush ThresholdBrush
+    {
+        get => (Brush)GetValue(ThresholdBrushProperty);
+        set => SetValue(ThresholdBrushProperty, value);
+    }
+
     protected override Size MeasureOverride(Size availableSize)
     {
         double width = double.IsInfinity(availableSize.Width) ? 200 : availableSize.Width;
@@ -86,8 +106,10 @@ public sealed class SegmentedMeter : FrameworkElement
         if (width <= 0 || height <= 0)
             return;
 
-        double max = Maximum > 0 ? Maximum : 100.0;
-        double ratio = Math.Clamp(Value / max, 0.0, 1.0);
+        double min = Minimum;
+        double max = Maximum > min ? Maximum : min + 100.0;
+        double span = max - min;
+        double ratio = span > 0 ? Math.Clamp((Value - min) / span, 0.0, 1.0) : 0.0;
         int activeSegments = ratio <= 0 ? 0 : Math.Clamp((int)Math.Round(ratio * count), 1, count);
 
         const double gap = 2.5;
@@ -105,10 +127,10 @@ public sealed class SegmentedMeter : FrameworkElement
             dc.DrawRoundedRectangle(brush, null, rect, 1.0, 1.0);
         }
 
-        if (ThresholdValue is double threshold && threshold > 0 && threshold <= max)
+        if (ThresholdValue is double threshold && threshold > min && threshold <= max)
         {
-            double tx = Math.Clamp(threshold / max * width, 1, width - 1);
-            var pen = new Pen(new SolidColorBrush(Color.FromRgb(0xF4, 0xF4, 0xF5)), 1.5);
+            double tx = Math.Clamp((threshold - min) / span * width, 1, width - 1);
+            var pen = new Pen(ThresholdBrush, 1.5);
             dc.DrawLine(pen, new Point(tx, -2), new Point(tx, height + 2));
         }
     }
