@@ -106,10 +106,10 @@ public sealed class TrayMonitorService : ITrayMonitorService
                 UpdateTrayVisuals(_telemetry.LatestFrame);
             };
 
-            var settingsItem = new MenuItem { Header = "Settings & Utilities" };
+            var settingsItem = new MenuItem { Header = "Settings" };
             settingsItem.Click += (_, _) =>
             {
-                _navigationService.Navigate(AppRoute.Utilities);
+                _navigationService.Navigate(AppRoute.Settings);
                 RestoreMainWindow();
             };
 

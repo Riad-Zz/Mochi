@@ -101,7 +101,7 @@ public sealed partial class TrayPopupViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void OpenSettings()
     {
-        _navigationService.Navigate(AppRoute.Utilities);
+        _navigationService.Navigate(AppRoute.Settings);
         RestoreMainWindow();
         RequestClosePopup?.Invoke(this, EventArgs.Empty);
     }
@@ -149,6 +149,8 @@ public sealed partial class TrayPopupViewModel : ObservableObject, IDisposable
 
         if (alert.RuleId is AlertRuleId.NetworkDownload or AlertRuleId.NetworkUpload)
             _navigationService.Navigate(AppRoute.Network);
+        else if (alert.RuleId == AlertRuleId.BatteryLow)
+            _navigationService.Navigate(AppRoute.Battery);
         else
             _navigationService.NavigateToProcess(alert.Pid, alert.ProcessStartTimeUtc);
 
