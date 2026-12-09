@@ -1,6 +1,7 @@
 <UserControl x:Class="Mochi.App.Controls.InsightsBannerCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="clr-namespace:Mochi.Core.Models;assembly=Mochi.Core">
     <Border Style="{StaticResource TelemetryCardBorder}" Padding="16,14">
         <StackPanel>
             <Grid Margin="0,0,0,10">
@@ -12,32 +13,60 @@
                 </StackPanel>
 
                 <Button Command="{Binding TimelineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                        HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="Hand"
-                        Visibility="{Binding ShowTimelineLink, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"
-                        Background="Transparent" BorderThickness="0">
-                    <TextBlock Text="Timeline &amp; Baselines →" FontFamily="{StaticResource UiFontFamily}"
-                               FontSize="11.5" Foreground="{StaticResource AccentRamBrush}" />
+                        HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Style="{StaticResource LinkActionButton}"
+                        Visibility="{Binding ShowTimelineLink, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="Timeline &amp; Baselines →" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5" />
                 </Button>
             </Grid>
 
             <ItemsControl ItemsSource="{Binding InsightsSource, RelativeSource={RelativeSource AncestorType=UserControl}}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Background="{Binding CardBackground}" BorderBrush="{Binding AccentBrush}" BorderThickness="2,0,0,0"
-                                CornerRadius="5" Padding="10,8" Margin="0,0,0,8">
+                        <Border BorderThickness="3,1,1,1" CornerRadius="6" Padding="11,8" Margin="0,0,0,8">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource InfoSurfaceBgBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentInfoBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Severity}" Value="{x:Static models:InsightSeverity.Warning}">
+                                            <Setter Property="Background" Value="{DynamicResource WarningSurfaceBgBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentAlertBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Severity}" Value="{x:Static models:InsightSeverity.Critical}">
+                                            <Setter Property="Background" Value="{DynamicResource DangerSurfaceBgBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentDangerBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
                             <StackPanel>
                                 <Grid Margin="0,0,0,3">
                                     <TextBlock Text="{Binding Title}" FontFamily="{StaticResource UiFontFamily}" FontSize="12"
-                                               FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                               FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,64,0" />
                                     <TextBlock Text="{Binding SeverityBadge}" FontFamily="{StaticResource MonoFontFamily}" FontSize="9.5"
-                                               FontWeight="SemiBold" Foreground="{Binding AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                               FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource AccentInfoBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Severity}" Value="{x:Static models:InsightSeverity.Warning}">
+                                                        <Setter Property="Foreground" Value="{DynamicResource AccentAlertBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Severity}" Value="{x:Static models:InsightSeverity.Critical}">
+                                                        <Setter Property="Foreground" Value="{DynamicResource AccentDangerBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                 </Grid>
                                 <TextBlock Text="{Binding Summary}" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
-                                           Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding MathDetail}" Style="{StaticResource MonoMutedText}" FontSize="10"
                                            Margin="0,4,0,0" TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding CulpritSummary}" FontFamily="{StaticResource MonoFontFamily}" FontSize="10"
-                                           Foreground="{StaticResource AccentCpuBrush}" TextWrapping="Wrap" Margin="0,3,0,0"
+                                           Foreground="{DynamicResource AccentCpuBrush}" TextWrapping="Wrap" Margin="0,3,0,0"
                                            Visibility="{Binding HasCulprits, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
                         </Border>
@@ -47,4 +76,3 @@
         </StackPanel>
     </Border>
 </UserControl>
-
