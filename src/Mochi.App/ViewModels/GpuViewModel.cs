@@ -7,6 +7,7 @@ using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
 using LiveChartsCore.SkiaSharpView.Painting.Effects;
 using SkiaSharp;
+using Mochi.App.Services;
 using Mochi.Core.Interfaces;
 using Mochi.Core.Models;
 
@@ -16,6 +17,7 @@ public sealed partial class GpuViewModel : ObservableObject, IDisposable
 {
     private readonly IGpuMonitorService _gpuService;
     private readonly ITelemetryCoordinator _telemetry;
+    private readonly IThemeService? _themeService;
     private readonly Dictionary<string, ObservableCollection<ObservableValue>> _historyByLuid = new();
     private readonly ObservableCollection<ObservableValue> _activeChartValues = new();
 
@@ -36,14 +38,22 @@ public sealed partial class GpuViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _hasNotice;
     [ObservableProperty] private string _noticeText = string.Empty;
 
-    public GpuViewModel(IGpuMonitorService gpuService, ITelemetryCoordinator telemetry)
+    public GpuViewModel(
+        IGpuMonitorService gpuService,
+        ITelemetryCoordinator telemetry,
+        IThemeService? themeService = null)
     {
         _gpuService = gpuService;
         _telemetry = telemetry;
+        _themeService = themeService;
 
         Series = BuildSeries();
         XAxes = BuildXAxes();
         YAxes = BuildYAxes();
+        ApplyThemeToChart(_themeService?.CurrentPalette ?? ThemePalette.Dark);
+
+        if (_themeService is not null)
+            _themeService.ThemeChanged += OnThemeChanged;
 
         _telemetry.SnapshotReceived += OnTick;
         _ = SampleOnceAsync();
@@ -208,6 +218,34 @@ public sealed partial class GpuViewModel : ObservableObject, IDisposable
         }
     ];
 
+    private void OnThemeChanged(object? sender, ThemePalette palette)
+        => ApplyThemeToChart(palette);
+
+    private void ApplyThemeToChart(ThemePalette palette)
+    {
+        if (Series.Length > 0 && Series[0] is LineSeries<ObservableValue> line)
+        {
+            line.Stroke = new SolidColorPaint(ThemePalette.ToSkColor(palette.AccentGpuColor), 2.2f);
+            line.Fill = new LinearGradientPaint(
+                [ThemePalette.ToSkColor(palette.AccentGpuColor, 0x38), ThemePalette.ToSkColor(palette.AccentGpuColor, 0x03)],
+                new SKPoint(0.5f, 0f),
+                new SKPoint(0.5f, 1f));
+        }
+
+        var labelSk = ThemePalette.ToSkColor(palette.ChartLabelColor);
+        var gridSk = ThemePalette.ToSkColor(palette.ChartGridColor);
+        if (XAxes.Length > 0)
+        {
+            XAxes[0].LabelsPaint = new SolidColorPaint(labelSk) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") };
+            XAxes[0].SeparatorsPaint = new SolidColorPaint(gridSk, 1) { PathEffect = new DashEffect([2, 4]) };
+        }
+        if (YAxes.Length > 0)
+        {
+            YAxes[0].LabelsPaint = new SolidColorPaint(labelSk) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") };
+            YAxes[0].SeparatorsPaint = new SolidColorPaint(gridSk, 1) { PathEffect = new DashEffect([2, 4]) };
+        }
+    }
+
     private static void RunOnUi(Action action)
     {
         if (Application.Current is { Dispatcher: { } dispatcher } && !dispatcher.CheckAccess())
@@ -217,7 +255,11 @@ public sealed partial class GpuViewModel : ObservableObject, IDisposable
     }
 
     public void Dispose()
-        => _telemetry.SnapshotReceived -= OnTick;
+    {
+        _telemetry.SnapshotReceived -= OnTick;
+        if (_themeService is not null)
+            _themeService.ThemeChanged -= OnThemeChanged;
+    }
 }
 
 public sealed record GpuEngineRowViewModel(string Name, string PercentText, double Percent);

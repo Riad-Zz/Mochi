@@ -12,6 +12,7 @@ using LiveChartsCore.SkiaSharpView.Painting;
 using LiveChartsCore.SkiaSharpView.Painting.Effects;
 using Microsoft.Win32;
 using SkiaSharp;
+using Mochi.App.Services;
 using Mochi.Core.Interfaces;
 using Mochi.Core.Models;
 
@@ -25,6 +26,7 @@ public sealed partial class NetworkViewModel : ObservableObject, IDisposable
     private readonly ITelemetryCoordinator _telemetry;
     private readonly INetworkMonitorService _networkService;
     private readonly INetworkRepository _networkRepository;
+    private readonly IThemeService? _themeService;
 
     private readonly ObservableCollection<ObservableValue> _liveDownPoints = new();
     private readonly ObservableCollection<ObservableValue> _liveUpPoints = new();
@@ -49,7 +51,7 @@ public sealed partial class NetworkViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _adapterNameText = "All Physical Adapters";
     [ObservableProperty] private string _adapterDescriptionText = "Aggregated non-virtual interfaces";
     [ObservableProperty] private string _adapterStatusText = "Connected";
-    [ObservableProperty] private Brush _adapterStatusBrush = new SolidColorBrush(Color.FromRgb(0xA3, 0xE6, 0x35));
+    [ObservableProperty] private Brush _adapterStatusBrush = ThemePalette.Dark.AccentDiskBrush;
     [ObservableProperty] private string _adapterTypeText = "Multi-Adapter";
     [ObservableProperty] private string _linkSpeedText = "—";
     [ObservableProperty] private string _ipv4Text = "—";
@@ -79,11 +81,13 @@ public sealed partial class NetworkViewModel : ObservableObject, IDisposable
     public NetworkViewModel(
         ITelemetryCoordinator telemetry,
         INetworkMonitorService networkService,
-        INetworkRepository networkRepository)
+        INetworkRepository networkRepository,
+        IThemeService? themeService = null)
     {
         _telemetry = telemetry;
         _networkService = networkService;
         _networkRepository = networkRepository;
+        _themeService = themeService;
 
         LiveSeries = BuildLiveSeries();
         LiveXAxes = BuildLiveXAxes();
@@ -92,6 +96,10 @@ public sealed partial class NetworkViewModel : ObservableObject, IDisposable
         HistorySeries = BuildHistorySeries();
         HistoryXAxes = BuildHistoryXAxes();
         HistoryYAxes = BuildHistoryYAxes();
+
+        ApplyThemeToCharts(_themeService?.CurrentPalette ?? ThemePalette.Dark);
+        if (_themeService is not null)
+            _themeService.ThemeChanged += OnThemeChanged;
 
         _telemetry.FrameReceived += OnFrameReceived;
         _networkService.AdapterConnectivityChanged += OnAdapterConnectivityChanged;
@@ -609,12 +617,73 @@ public sealed partial class NetworkViewModel : ObservableObject, IDisposable
         return $"{bytes} B";
     }
 
-    private static Brush StateBrush(AdapterConnectivityState state) => state switch
+    private Brush StateBrush(AdapterConnectivityState state)
     {
-        AdapterConnectivityState.Connected => new SolidColorBrush(Color.FromRgb(0xA3, 0xE6, 0x35)),
-        AdapterConnectivityState.Disconnected => new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44)),
-        _ => new SolidColorBrush(Color.FromRgb(0x6B, 0x72, 0x80))
-    };
+        ThemePalette p = _themeService?.CurrentPalette ?? ThemePalette.Dark;
+        return state switch
+        {
+            AdapterConnectivityState.Connected => p.AccentSuccessBrush,
+            AdapterConnectivityState.Disconnected => p.AccentDangerBrush,
+            _ => p.TextMutedBrush
+        };
+    }
+
+    private void OnThemeChanged(object? sender, ThemePalette palette)
+    {
+        ApplyThemeToCharts(palette);
+        if (_latestSnapshot is not null)
+            ApplySnapshot(_latestSnapshot, appendPoint: false);
+    }
+
+    private void ApplyThemeToCharts(ThemePalette palette)
+    {
+        var downSk = ThemePalette.ToSkColor(palette.AccentRamColor);
+        var upSk = ThemePalette.ToSkColor(palette.AccentCpuColor);
+        var labelSk = ThemePalette.ToSkColor(palette.ChartLabelColor);
+        var gridSk = ThemePalette.ToSkColor(palette.ChartGridColor);
+
+        if (LiveSeries.Length >= 2)
+        {
+            if (LiveSeries[0] is LineSeries<ObservableValue> downLine)
+            {
+                downLine.Stroke = new SolidColorPaint(downSk, 2.2f);
+                downLine.Fill = new LinearGradientPaint(
+                    new[] { ThemePalette.ToSkColor(palette.AccentRamColor, 0x3D), ThemePalette.ToSkColor(palette.AccentRamColor, 0x03) },
+                    new SKPoint(0.5f, 0f),
+                    new SKPoint(0.5f, 1f));
+            }
+            if (LiveSeries[1] is LineSeries<ObservableValue> upLine)
+                upLine.Stroke = new SolidColorPaint(upSk, 2.0f);
+        }
+
+        if (LiveXAxes.Length > 0)
+        {
+            LiveXAxes[0].LabelsPaint = new SolidColorPaint(labelSk) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") };
+            LiveXAxes[0].SeparatorsPaint = new SolidColorPaint(gridSk, 1) { PathEffect = new DashEffect(new float[] { 2, 4 }) };
+        }
+        if (LiveYAxes.Length > 0)
+        {
+            LiveYAxes[0].LabelsPaint = new SolidColorPaint(labelSk) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") };
+            LiveYAxes[0].SeparatorsPaint = new SolidColorPaint(gridSk, 1) { PathEffect = new DashEffect(new float[] { 2, 4 }) };
+        }
+
+        if (HistorySeries.Length >= 2)
+        {
+            if (HistorySeries[0] is ColumnSeries<double> hDown)
+                hDown.Fill = new SolidColorPaint(downSk);
+            if (HistorySeries[1] is ColumnSeries<double> hUp)
+                hUp.Fill = new SolidColorPaint(upSk);
+        }
+
+        if (HistoryXAxes.Length > 0)
+            HistoryXAxes[0].LabelsPaint = new SolidColorPaint(labelSk) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") };
+        if (HistoryYAxes.Length > 0)
+        {
+            HistoryYAxes[0].NamePaint = new SolidColorPaint(labelSk);
+            HistoryYAxes[0].LabelsPaint = new SolidColorPaint(labelSk) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") };
+            HistoryYAxes[0].SeparatorsPaint = new SolidColorPaint(gridSk, 1) { PathEffect = new DashEffect(new float[] { 2, 4 }) };
+        }
+    }
 
     private ISeries[] BuildLiveSeries()
     {
@@ -740,6 +809,8 @@ public sealed partial class NetworkViewModel : ObservableObject, IDisposable
     {
         _telemetry.FrameReceived -= OnFrameReceived;
         _networkService.AdapterConnectivityChanged -= OnAdapterConnectivityChanged;
+        if (_themeService is not null)
+            _themeService.ThemeChanged -= OnThemeChanged;
     }
 }
 

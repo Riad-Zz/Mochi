@@ -10,6 +10,7 @@ using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
 using LiveChartsCore.SkiaSharpView.Painting.Effects;
 using SkiaSharp;
+using Mochi.App.Services;
 using Mochi.Core.Interfaces;
 using Mochi.Core.Models;
 
@@ -20,14 +21,16 @@ public sealed partial class BatteryViewModel : ObservableObject, IDisposable
     private readonly ITelemetryCoordinator _telemetry;
     private readonly IBatteryMonitorService _batteryService;
     private readonly IBatteryRepository _batteryRepository;
+    private readonly IThemeService? _themeService;
 
     private readonly ObservableCollection<DateTimePoint> _historyPoints = new();
+    private BatterySnapshot? _lastSnapshot;
     private bool _suppressConfigSave;
 
     [ObservableProperty] private bool _isBatteryPresent;
     [ObservableProperty] private string _powerEyebrowText = "POWER & BATTERY · CHECKING";
     [ObservableProperty] private string _powerStateBadge = "AC POWER";
-    [ObservableProperty] private Brush _stateAccentBrush = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
+    [ObservableProperty] private Brush _stateAccentBrush = ThemePalette.Dark.AccentInfoBrush;
     [ObservableProperty] private double _chargePercent;
     [ObservableProperty] private string _chargePercentDisplay = "—";
     [ObservableProperty] private string _acStatusText = "Online";
@@ -63,15 +66,21 @@ public sealed partial class BatteryViewModel : ObservableObject, IDisposable
     public BatteryViewModel(
         ITelemetryCoordinator telemetry,
         IBatteryMonitorService batteryService,
-        IBatteryRepository batteryRepository)
+        IBatteryRepository batteryRepository,
+        IThemeService? themeService = null)
     {
         _telemetry = telemetry;
         _batteryService = batteryService;
         _batteryRepository = batteryRepository;
+        _themeService = themeService;
 
         Series = BuildSeries();
         XAxes = BuildXAxes();
         YAxes = BuildYAxes();
+        ApplyThemeToChart(_themeService?.CurrentPalette ?? ThemePalette.Dark);
+
+        if (_themeService is not null)
+            _themeService.ThemeChanged += OnThemeChanged;
 
         _telemetry.FrameReceived += OnFrameReceived;
 
@@ -202,6 +211,9 @@ public sealed partial class BatteryViewModel : ObservableObject, IDisposable
 
     private void ApplySnapshot(BatterySnapshot snap)
     {
+        _lastSnapshot = snap;
+        ThemePalette palette = _themeService?.CurrentPalette ?? ThemePalette.Dark;
+
         IsBatteryPresent = snap.IsBatteryPresent;
         AcStatusText = snap.AcOnline ? "Connected (AC)" : "On Battery";
 
@@ -209,7 +221,7 @@ public sealed partial class BatteryViewModel : ObservableObject, IDisposable
         {
             PowerEyebrowText = "POWER · DESKTOP / NO BATTERY";
             PowerStateBadge = snap.AcOnline ? "AC POWER" : "NO BATTERY";
-            StateAccentBrush = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
+            StateAccentBrush = palette.AccentInfoBrush;
             ChargePercent = 0;
             ChargePercentDisplay = "—";
             RemainingTimeText = "No battery attached";
@@ -232,11 +244,11 @@ public sealed partial class BatteryViewModel : ObservableObject, IDisposable
 
         StateAccentBrush = snap.PowerState switch
         {
-            BatteryPowerState.Charging or BatteryPowerState.Full => new SolidColorBrush(Color.FromRgb(0xA3, 0xE6, 0x35)),
-            BatteryPowerState.Discharging when snap.ChargePercent <= CriticalThresholdPercent => new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44)),
-            BatteryPowerState.Discharging when snap.ChargePercent <= LowThresholdPercent => new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B)),
-            BatteryPowerState.Discharging => new SolidColorBrush(Color.FromRgb(0xF9, 0x73, 0x16)),
-            _ => new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8))
+            BatteryPowerState.Charging or BatteryPowerState.Full => palette.AccentDiskBrush,
+            BatteryPowerState.Discharging when snap.ChargePercent <= CriticalThresholdPercent => palette.AccentDangerBrush,
+            BatteryPowerState.Discharging when snap.ChargePercent <= LowThresholdPercent => palette.AccentWarningBrush,
+            BatteryPowerState.Discharging => palette.AccentCpuBrush,
+            _ => palette.AccentInfoBrush
         };
 
         ChargePercent = snap.ChargePercent ?? 0;
@@ -331,7 +343,45 @@ public sealed partial class BatteryViewModel : ObservableObject, IDisposable
         };
     }
 
+    private void OnThemeChanged(object? sender, ThemePalette palette)
+    {
+        ApplyThemeToChart(palette);
+        if (_lastSnapshot is not null)
+            ApplySnapshot(_lastSnapshot);
+        else
+            StateAccentBrush = palette.AccentInfoBrush;
+    }
+
+    private void ApplyThemeToChart(ThemePalette palette)
+    {
+        if (Series.Length > 0 && Series[0] is LineSeries<DateTimePoint> line)
+        {
+            line.Stroke = new SolidColorPaint(ThemePalette.ToSkColor(palette.AccentDiskColor), 2.2f);
+            line.Fill = new LinearGradientPaint(
+                new[] { ThemePalette.ToSkColor(palette.AccentDiskColor, 0x3D), ThemePalette.ToSkColor(palette.AccentDiskColor, 0x03) },
+                new SKPoint(0.5f, 0f),
+                new SKPoint(0.5f, 1f));
+        }
+
+        var labelSk = ThemePalette.ToSkColor(palette.ChartLabelColor);
+        var gridSk = ThemePalette.ToSkColor(palette.ChartGridColor);
+        if (XAxes.Length > 0)
+        {
+            XAxes[0].LabelsPaint = new SolidColorPaint(labelSk) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") };
+            XAxes[0].SeparatorsPaint = new SolidColorPaint(gridSk, 1) { PathEffect = new DashEffect(new float[] { 2, 4 }) };
+        }
+        if (YAxes.Length > 0)
+        {
+            YAxes[0].LabelsPaint = new SolidColorPaint(labelSk) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") };
+            YAxes[0].SeparatorsPaint = new SolidColorPaint(gridSk, 1) { PathEffect = new DashEffect(new float[] { 2, 4 }) };
+        }
+    }
+
     public void Dispose()
-        => _telemetry.FrameReceived -= OnFrameReceived;
+    {
+        _telemetry.FrameReceived -= OnFrameReceived;
+        if (_themeService is not null)
+            _themeService.ThemeChanged -= OnThemeChanged;
+    }
 }
 

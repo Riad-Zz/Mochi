@@ -5,10 +5,13 @@ namespace Mochi.App.Views;
 
 public partial class BatteryView : UserControl
 {
-    public BatteryView(BatteryViewModel viewModel)
+    public BatteryView()
     {
         InitializeComponent();
+    }
+
+    public BatteryView(BatteryViewModel viewModel) : this()
+    {
         DataContext = viewModel;
     }
 }
-
