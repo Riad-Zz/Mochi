@@ -22,24 +22,16 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     private readonly INavigationService _navigationService;
     private readonly IProcessIconProvider? _iconProvider;
     private readonly IDashboardLayoutService? _layoutService;
-    private readonly IResourceInsightsService? _insightsService;
+    private readonly IThemeService? _themeService;
 
     private DashboardLayoutConfig _layoutConfig = DashboardLayoutConfig.CreateDefault();
     private bool _suppressPresetSave;
-    private int _insightTickCounter;
 
     private readonly ObservableCollection<ObservableValue> _cpuPoints = new();
     private readonly ObservableCollection<ObservableValue> _ramPoints = new();
     private readonly ObservableCollection<ObservableValue> _diskPoints = new();
 
-    private static readonly SolidColorBrush[] ProcessBadgePalette =
-    {
-        new(Color.FromRgb(0x2B, 0x35, 0x45)),
-        new(Color.FromRgb(0x2F, 0x3B, 0x24)),
-        new(Color.FromRgb(0x22, 0x38, 0x4A)),
-        new(Color.FromRgb(0x3B, 0x31, 0x25)),
-        new(Color.FromRgb(0x28, 0x2B, 0x32))
-    };
+    private Brush[] _processBadgePalette = ThemePalette.Dark.ProcessBadgeBrushes;
 
     [ObservableProperty]
     private string _machineName = Environment.MachineName;
@@ -136,33 +128,37 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private DashboardLayoutPreset _selectedLayoutPreset = DashboardLayoutPreset.Balanced;
 
-    [ObservableProperty]
-    private string _insightsStatusText = "Collecting baseline data...";
-
     public DashboardViewModel(
         ITelemetryCoordinator telemetry,
         INavigationService navigationService,
         IAlertEngine? alertEngine = null,
         IProcessIconProvider? iconProvider = null,
         IDashboardLayoutService? layoutService = null,
-        IResourceInsightsService? insightsService = null)
+        IResourceInsightsService? insightsService = null,
+        IThemeService? themeService = null)
     {
         _telemetry = telemetry;
         _navigationService = navigationService;
         _alertEngine = alertEngine;
         _iconProvider = iconProvider;
         _layoutService = layoutService;
-        _insightsService = insightsService;
+        _ = insightsService;
+        _themeService = themeService;
+
+        if (_themeService is not null)
+        {
+            _processBadgePalette = _themeService.CurrentPalette.ProcessBadgeBrushes;
+            _themeService.ThemeChanged += OnThemeChanged;
+        }
 
         Series = BuildSeries();
         XAxes = BuildXAxes();
         YAxes = BuildYAxes();
+        ApplyThemeToChart(_themeService?.CurrentPalette ?? ThemePalette.Dark);
 
         RebuildLayoutCollections();
         if (_layoutService is not null)
             _ = LoadSavedLayoutAsync();
-        if (_insightsService is not null)
-            _ = RefreshInsightsAsync();
 
         _telemetry.SnapshotReceived += OnSnapshotReceived;
         _telemetry.FrameReceived += OnFrameReceived;
@@ -394,39 +390,35 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void OpenBatteryMonitor()
-        => _navigationService.Navigate(AppRoute.Battery);
+        => _navigationService.NavigateToPerformance(PerformanceSection.Battery);
+
+    [RelayCommand]
+    private void OpenPerformance()
+        => _navigationService.Navigate(AppRoute.Performance);
+
+    [RelayCommand]
+    private void OpenStorageAnalyzer()
+        => _navigationService.Navigate(AppRoute.Storage);
+
+    [RelayCommand]
+    private void OpenAlerts()
+        => _navigationService.Navigate(AppRoute.Alerts);
+
+    [RelayCommand]
+    private void OpenDiagnosticsReport()
+        => _navigationService.Navigate(AppRoute.Report);
 
     [RelayCommand]
     private void OpenTimeline()
         => _navigationService.Navigate(AppRoute.Timeline);
 
-    public async Task RefreshInsightsAsync()
+    [RelayCommand]
+    private void InspectTopProcess(TopProcessItemViewModel? item)
     {
-        if (_insightsService is null)
+        if (item is null)
             return;
 
-        try
-        {
-            ResourceInsightsReport report = await _insightsService.ComputeInsightsAsync().ConfigureAwait(false);
-            var rows = report.Cards.Take(3).Select(InsightCardRowViewModel.FromModel).ToList();
-
-            void Apply()
-            {
-                InsightsStatusText = report.BaselineStatusText;
-                ResourceInsights.Clear();
-                foreach (var r in rows)
-                    ResourceInsights.Add(r);
-            }
-
-            if (Application.Current is { Dispatcher: { } dispatcher } && !dispatcher.CheckAccess())
-                await dispatcher.InvokeAsync(Apply);
-            else
-                Apply();
-        }
-        catch
-        {
-            // Insights failures stay isolated from live telemetry UI.
-        }
+        _navigationService.NavigateToProcess(item.Pid, DateTime.MinValue);
     }
 
     private void OnAlertStateChanged(object? sender, EventArgs e)
@@ -493,7 +485,6 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     public ObservableCollection<DashboardCardSlotViewModel> LeftColumnCards { get; } = new();
     public ObservableCollection<DashboardCardSlotViewModel> RightColumnCards { get; } = new();
     public ObservableCollection<DashboardCardToggleViewModel> AllCardToggles { get; } = new();
-    public ObservableCollection<InsightCardRowViewModel> ResourceInsights { get; } = new();
 
     public ObservableCollection<DriveItemViewModel> Drives { get; } = new();
 
@@ -551,18 +542,59 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         RebuildChartFromHistory();
     }
 
+    private void OnThemeChanged(object? sender, ThemePalette palette)
+    {
+        _processBadgePalette = palette.ProcessBadgeBrushes;
+        ApplyThemeToChart(palette);
+        for (int i = 0; i < TopProcesses.Count; i++)
+            TopProcesses[i].BadgeBackground = _processBadgePalette[i % _processBadgePalette.Length];
+    }
+
+    private void ApplyThemeToChart(ThemePalette palette)
+    {
+        var cpuSk = ThemePalette.ToSkColor(palette.AccentCpuColor);
+        var ramSk = ThemePalette.ToSkColor(palette.AccentRamColor);
+        var diskSk = ThemePalette.ToSkColor(palette.AccentDiskColor);
+
+        if (Series.Length >= 3)
+        {
+            if (Series[0] is LineSeries<ObservableValue> cpuLine)
+            {
+                cpuLine.Stroke = new SolidColorPaint(cpuSk, 2.2f);
+                cpuLine.Fill = new LinearGradientPaint(
+                    new[] { ThemePalette.ToSkColor(palette.AccentCpuColor, 0x3D), ThemePalette.ToSkColor(palette.AccentCpuColor, 0x03) },
+                    new SKPoint(0.5f, 0f),
+                    new SKPoint(0.5f, 1f));
+            }
+            if (Series[1] is LineSeries<ObservableValue> ramLine)
+                ramLine.Stroke = new SolidColorPaint(ramSk, 2.0f);
+            if (Series[2] is LineSeries<ObservableValue> diskLine)
+            {
+                diskLine.Stroke = new SolidColorPaint(diskSk, 1.9f);
+                diskLine.Fill = new LinearGradientPaint(
+                    new[] { ThemePalette.ToSkColor(palette.AccentDiskColor, 0x24), ThemePalette.ToSkColor(palette.AccentDiskColor, 0x02) },
+                    new SKPoint(0.5f, 0f),
+                    new SKPoint(0.5f, 1f));
+            }
+        }
+
+        var labelSk = ThemePalette.ToSkColor(palette.ChartLabelColor);
+        var gridSk = ThemePalette.ToSkColor(palette.ChartGridColor);
+
+        if (XAxes.Length > 0)
+        {
+            XAxes[0].LabelsPaint = new SolidColorPaint(labelSk) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") };
+            XAxes[0].SeparatorsPaint = new SolidColorPaint(gridSk, 1) { PathEffect = new DashEffect(new float[] { 2, 4 }) };
+        }
+
+        if (YAxes.Length > 0)
+        {
+            YAxes[0].LabelsPaint = new SolidColorPaint(labelSk) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") };
+            YAxes[0].SeparatorsPaint = new SolidColorPaint(gridSk, 1) { PathEffect = new DashEffect(new float[] { 2, 4 }) };
+        }
+    }
     private ISeries[] BuildSeries()
     {
-        var cpuFill = new LinearGradientPaint(
-            new[] { SKColor.Parse("#3DF97316"), SKColor.Parse("#03F97316") },
-            new SKPoint(0.5f, 0f),
-            new SKPoint(0.5f, 1f));
-
-        var diskFill = new LinearGradientPaint(
-            new[] { SKColor.Parse("#24A3E635"), SKColor.Parse("#02A3E635") },
-            new SKPoint(0.5f, 0f),
-            new SKPoint(0.5f, 1f));
-
         return new ISeries[]
         {
             new LineSeries<ObservableValue>
@@ -570,7 +602,6 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
                 Name = "CPU",
                 Values = _cpuPoints,
                 Stroke = new SolidColorPaint(SKColor.Parse("#F97316"), 2.2f),
-                Fill = cpuFill,
                 GeometrySize = 0,
                 LineSmoothness = 0.25,
                 AnimationsSpeed = TimeSpan.Zero
@@ -590,7 +621,6 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
                 Name = "DISK",
                 Values = _diskPoints,
                 Stroke = new SolidColorPaint(SKColor.Parse("#A3E635"), 1.9f),
-                Fill = diskFill,
                 GeometrySize = 0,
                 LineSmoothness = 0.25,
                 AnimationsSpeed = TimeSpan.Zero
@@ -680,8 +710,6 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
                 ApplyNetworkSnapshot(frame.Network);
             if (frame.Battery is not null)
                 ApplyBatterySnapshot(frame.Battery);
-            if (_insightsService is not null && (++_insightTickCounter % 60) == 0)
-                _ = RefreshInsightsAsync();
         }
 
         if (frame.Network is null && frame.Battery is null)
@@ -838,7 +866,7 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
             TopProcesses.Clear();
             for (int i = 0; i < processes.Count; i++)
             {
-                var item = new TopProcessItemViewModel(processes[i], ProcessBadgePalette[i % ProcessBadgePalette.Length]);
+                var item = new TopProcessItemViewModel(processes[i], _processBadgePalette[i % _processBadgePalette.Length]);
                 TopProcesses.Add(item);
                 AssignTopProcessIcon(item, processes[i].ExecutablePath);
             }
@@ -847,7 +875,7 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
 
         for (int i = 0; i < processes.Count; i++)
         {
-            TopProcesses[i].UpdateFrom(processes[i], ProcessBadgePalette[i % ProcessBadgePalette.Length]);
+            TopProcesses[i].UpdateFrom(processes[i], _processBadgePalette[i % _processBadgePalette.Length]);
             AssignTopProcessIcon(TopProcesses[i], processes[i].ExecutablePath);
         }
     }
@@ -881,6 +909,8 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         _telemetry.FrameReceived -= OnFrameReceived;
         if (_alertEngine is not null)
             _alertEngine.StateChanged -= OnAlertStateChanged;
+        if (_themeService is not null)
+            _themeService.ThemeChanged -= OnThemeChanged;
     }
 }
 
