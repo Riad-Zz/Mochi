@@ -25,6 +25,7 @@ public sealed partial class ProcessesViewModel : ObservableObject, IDisposable
     private readonly IProcessIconProvider? _iconProvider;
     private readonly IProcessMetadataService? _metadataService;
     private readonly ITimelineRepository? _timelineRepository;
+    private readonly IThemeService? _themeService;
 
     private readonly Dictionary<(int Pid, DateTime StartTimeUtc), ProcessRowViewModel> _rowCache = new();
     private readonly ObservableCollection<ObservableValue> _sparkCpu = new();
@@ -80,7 +81,8 @@ public sealed partial class ProcessesViewModel : ObservableObject, IDisposable
         INavigationService navigationService,
         IProcessIconProvider? iconProvider = null,
         IProcessMetadataService? metadataService = null,
-        ITimelineRepository? timelineRepository = null)
+        ITimelineRepository? timelineRepository = null,
+        IThemeService? themeService = null)
     {
         _processService = processService;
         _alertEngine = alertEngine;
@@ -88,10 +90,14 @@ public sealed partial class ProcessesViewModel : ObservableObject, IDisposable
         _iconProvider = iconProvider;
         _metadataService = metadataService;
         _timelineRepository = timelineRepository;
+        _themeService = themeService;
 
         SparklineSeries = BuildSparklineSeries();
         SparklineXAxes = new[] { new Axis { IsVisible = false, MinLimit = 0, MaxLimit = 29 } };
         SparklineYAxes = new[] { new Axis { IsVisible = false, MinLimit = 0 } };
+
+        if (_themeService is not null)
+            _themeService.ThemeChanged += OnThemeChanged;
 
         _processService.ProcessesUpdated += OnProcessesUpdated;
         _navigationService.ProcessInspectRequested += OnProcessInspectRequested;
@@ -297,7 +303,7 @@ public sealed partial class ProcessesViewModel : ObservableObject, IDisposable
         {
             SelectedProcess.UpdateFrom((await _processService.CaptureAllProcessesAsync()).FirstOrDefault(
                 p => p.Pid == SelectedProcess.Pid && p.StartTimeUtc == SelectedProcess.StartTimeUtc)
-                ?? _latestSnapshot.First(p => p.Pid == SelectedProcess.Pid));
+                ?? _latestSnapshot.First(p => p.Pid == SelectedProcess.Pid), CurrentPalette);
             NotifyPriorityProperties();
             ActionFeedbackMessage = result.Message;
             HasActionFeedback = true;
@@ -544,11 +550,11 @@ public sealed partial class ProcessesViewModel : ObservableObject, IDisposable
 
             if (_rowCache.TryGetValue(key, out var existing))
             {
-                existing.UpdateFrom(proc);
+                existing.UpdateFrom(proc, CurrentPalette);
             }
             else
             {
-                existing = new ProcessRowViewModel(proc);
+                existing = new ProcessRowViewModel(proc, CurrentPalette);
                 _rowCache[key] = existing;
             }
 
@@ -627,7 +633,7 @@ public sealed partial class ProcessesViewModel : ObservableObject, IDisposable
 
                 if (_rowCache.TryGetValue((node.Process.Pid, node.Process.StartTimeUtc), out var row))
                 {
-                    row.UpdateFrom(node.Process);
+                    row.UpdateFrom(node.Process, CurrentPalette);
                     row.ApplyTreeMetadata(node, _collapsedTreeKeys.Contains(row.Identity));
                     desired.Add(row);
                 }
@@ -978,12 +984,14 @@ public sealed partial class ProcessesViewModel : ObservableObject, IDisposable
         RequiresElevation = false;
     }
 
+    private ThemePalette CurrentPalette => _themeService?.CurrentPalette ?? ThemePalette.Dark;
+
     private ISeries[] BuildSparklineSeries() =>
     [
         new LineSeries<ObservableValue>
         {
             Values = _sparkCpu,
-            Stroke = new SolidColorPaint(SKColor.Parse("#F97316"), 1.8f),
+            Stroke = new SolidColorPaint(ThemePalette.ToSkColor(CurrentPalette.AccentCpuColor), 1.8f),
             Fill = null,
             GeometrySize = 0,
             LineSmoothness = 0.25,
@@ -992,13 +1000,27 @@ public sealed partial class ProcessesViewModel : ObservableObject, IDisposable
         new LineSeries<ObservableValue>
         {
             Values = _sparkRam,
-            Stroke = new SolidColorPaint(SKColor.Parse("#38BDF8"), 1.6f),
+            Stroke = new SolidColorPaint(ThemePalette.ToSkColor(CurrentPalette.AccentRamColor), 1.6f),
             Fill = null,
             GeometrySize = 0,
             LineSmoothness = 0.2,
             AnimationsSpeed = TimeSpan.Zero
         }
     ];
+
+    private void OnThemeChanged(object? sender, ThemePalette palette)
+    {
+        RunOnUi(() =>
+        {
+            if (SparklineSeries.Length > 0 && SparklineSeries[0] is LineSeries<ObservableValue> cpu)
+                cpu.Stroke = new SolidColorPaint(ThemePalette.ToSkColor(palette.AccentCpuColor), 1.8f);
+            if (SparklineSeries.Length > 1 && SparklineSeries[1] is LineSeries<ObservableValue> ram)
+                ram.Stroke = new SolidColorPaint(ThemePalette.ToSkColor(palette.AccentRamColor), 1.6f);
+
+            foreach (ProcessRowViewModel row in _rowCache.Values)
+                row.ApplyTheme(palette);
+        });
+    }
 
     private static void RunOnUi(Action action)
     {
@@ -1010,6 +1032,8 @@ public sealed partial class ProcessesViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        if (_themeService is not null)
+            _themeService.ThemeChanged -= OnThemeChanged;
         _processService.ProcessesUpdated -= OnProcessesUpdated;
         _navigationService.ProcessInspectRequested -= OnProcessInspectRequested;
     }

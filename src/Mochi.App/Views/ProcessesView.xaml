@@ -6,7 +6,7 @@
              xmlns:controls="clr-namespace:Mochi.App.Controls"
              xmlns:models="clr-namespace:Mochi.Core.Models;assembly=Mochi.Core"
              xmlns:services="clr-namespace:Mochi.Core.Services;assembly=Mochi.Core"
-             Background="{StaticResource BgCanvasBrush}">
+             Background="{DynamicResource BgCanvasBrush}">
 
     <UserControl.Resources>
         <DataTemplate x:Key="GroupHeaderTemplate">
@@ -14,12 +14,12 @@
                 <TextBlock Text="{Binding Title}"
                            FontFamily="{StaticResource MonoFontFamily}"
                            FontSize="10.5" FontWeight="SemiBold"
-                           Foreground="{StaticResource TextMutedBrush}" />
+                           Foreground="{DynamicResource TextMutedBrush}" />
             </Border>
         </DataTemplate>
 
         <DataTemplate x:Key="ProcessRowTemplate">
-            <Border BorderBrush="#1C1E24" BorderThickness="0,0,0,1" Padding="14,8"
+            <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="14,8"
                     Background="Transparent"
                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
                 <Border.ContextMenu>
@@ -55,9 +55,9 @@
                                 VerticalAlignment="Center">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
-                                    <Border Width="16" Height="16" CornerRadius="3" Background="#1D2028">
+                                    <Border Width="16" Height="16" CornerRadius="3" Background="{DynamicResource BgElevatedBrush}">
                                         <TextBlock Text="{Binding TreeGlyph}" FontFamily="{StaticResource MonoFontFamily}"
-                                                   FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}"
+                                                   FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
                                 </ControlTemplate>
@@ -65,7 +65,7 @@
                         </Button>
 
                         <TextBlock Text="{Binding TreeBranchText}" FontFamily="{StaticResource MonoFontFamily}"
-                                   FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"
+                                   FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"
                                    Visibility="{Binding IsTreeModeRow, Converter={StaticResource BoolToVis}}" />
 
                         <Border Width="22" Height="22" CornerRadius="4"
@@ -73,7 +73,7 @@
                             <Grid>
                                 <TextBlock Text="{Binding Initial}"
                                            FontFamily="{StaticResource MonoFontFamily}" FontSize="11" FontWeight="SemiBold"
-                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
@@ -94,11 +94,11 @@
                         <TextBlock Text="{Binding Name}" Style="{StaticResource MonoValueText}"
                                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
 
-                        <Border Background="#20232B" CornerRadius="4" Padding="5,1" Margin="8,0,0,0"
+                        <Border Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="8,0,0,0"
                                 VerticalAlignment="Center"
                                 Visibility="{Binding HasDescendantBadge, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="{Binding DescendantCountBadge}" FontFamily="{StaticResource MonoFontFamily}"
-                                       FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" />
+                                       FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" />
                         </Border>
                     </StackPanel>
 
@@ -112,8 +112,8 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="{Binding CpuText}" Style="{StaticResource MonoValueText}" VerticalAlignment="Center" />
                         <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding CpuPercent}"
-                                     Height="3" Foreground="{StaticResource AccentCpuBrush}"
-                                     Background="#22252C" BorderThickness="0" VerticalAlignment="Center" />
+                                     Height="3" Foreground="{DynamicResource AccentCpuBrush}"
+                                     Background="{DynamicResource MeterInactiveBrush}" BorderThickness="0" VerticalAlignment="Center" />
                     </Grid>
 
                     <TextBlock Grid.Column="3" Text="{Binding RamText}"
@@ -121,10 +121,10 @@
                                FontFamily="{StaticResource MonoFontFamily}" FontSize="12">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsRamHot}" Value="True">
-                                        <Setter Property="Foreground" Value="{StaticResource AccentAlertBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentAlertBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -136,10 +136,10 @@
                                FontFamily="{StaticResource MonoFontFamily}" FontSize="12">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsDiskHot}" Value="True">
-                                        <Setter Property="Foreground" Value="{StaticResource AccentDiskBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentDiskBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -165,23 +165,23 @@
                     <ControlTemplate TargetType="RadioButton">
                         <Grid Background="Transparent" Width="28" Height="28">
                             <Ellipse x:Name="Ring" Width="13" Height="13"
-                                     Fill="{StaticResource BgCardBrush}"
-                                     Stroke="#4B5563" StrokeThickness="1.5"
+                                     Fill="{DynamicResource BgCardBrush}"
+                                     Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5"
                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Ring" Property="Width" Value="15" />
                                 <Setter TargetName="Ring" Property="Height" Value="15" />
-                                <Setter TargetName="Ring" Property="Fill" Value="{StaticResource AccentCpuBrush}" />
-                                <Setter TargetName="Ring" Property="Stroke" Value="{StaticResource AccentCpuBrush}" />
+                                <Setter TargetName="Ring" Property="Fill" Value="{DynamicResource AccentCpuBrush}" />
+                                <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource AccentCpuBrush}" />
                             </Trigger>
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
                                     <Condition Property="IsMouseOver" Value="True" />
                                     <Condition Property="IsChecked" Value="False" />
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="Ring" Property="Stroke" Value="{StaticResource TextPrimaryBrush}" />
+                                <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
                             </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -190,9 +190,9 @@
         </Style>
 
         <Style x:Key="FilterPillRadio" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="Background" Value="{StaticResource BgCardBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="Background" Value="{DynamicResource BgCardBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="FontFamily" Value="{StaticResource UiFontFamily}" />
             <Setter Property="FontSize" Value="12" />
@@ -212,16 +212,16 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#23262E" />
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#4B5563" />
-                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentPrimarySoftBgBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentPrimarySoftBorderBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                             </Trigger>
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
                                     <Condition Property="IsMouseOver" Value="True" />
                                     <Condition Property="IsChecked" Value="False" />
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BgElevatedBrush}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgElevatedBrush}" />
                             </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -239,10 +239,10 @@
                     <ControlTemplate TargetType="Button">
                         <TextBlock x:Name="Txt" Text="{TemplateBinding Content}"
                                    FontFamily="{StaticResource MonoFontFamily}" FontSize="10.5"
-                                   Foreground="{StaticResource TextMutedBrush}" />
+                                   Foreground="{DynamicResource TextMutedBrush}" />
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Txt" Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -266,11 +266,11 @@
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Border Background="#1B1912" BorderBrush="#92400E" BorderThickness="1" CornerRadius="5"
+                <Border Style="{StaticResource WarningBannerBorder}" CornerRadius="5"
                         Padding="9,4" Margin="0,0,8,0"
                         Visibility="{Binding IsOrderPausedBadgeVisible, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="{Binding FreezeStatusText}" FontFamily="{StaticResource MonoFontFamily}"
-                               FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentAlertBrush}"
+                               FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentAlertBrush}"
                                VerticalAlignment="Center" />
                 </Border>
 
@@ -281,12 +281,12 @@
                             <Border CornerRadius="6" Padding="12,0" Height="32" BorderThickness="1">
                                 <Border.Style>
                                     <Style TargetType="Border">
-                                        <Setter Property="Background" Value="{StaticResource BgCardBrush}" />
-                                        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
+                                        <Setter Property="Background" Value="{DynamicResource BgCardBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsOrderFrozen}" Value="True">
-                                                <Setter Property="Background" Value="#261D11" />
-                                                <Setter Property="BorderBrush" Value="{StaticResource AccentAlertBrush}" />
+                                                <Setter Property="Background" Value="{DynamicResource WarningSurfaceBgBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentAlertBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -295,11 +295,11 @@
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Text" Value="FREEZE ORDER" />
-                                            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsOrderFrozen}" Value="True">
                                                     <Setter Property="Text" Value="UNFREEZE" />
-                                                    <Setter Property="Foreground" Value="{StaticResource AccentAlertBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentAlertBrush}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -324,11 +324,11 @@
         </Grid>
 
         <!-- Phase 4 Tree Notice (when TREE clicked in Phase 2) -->
-        <Border Grid.Row="1" Background="#17140D" BorderBrush="#92400E" BorderThickness="1"
-                CornerRadius="6" Padding="12,8" Margin="0,0,0,10"
+        <Border Grid.Row="1" Style="{StaticResource WarningBannerBorder}"
+                Padding="12,8" Margin="0,0,0,10"
                 Visibility="{Binding HasTreeNotice, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{Binding TreeNoticeText}" FontFamily="{StaticResource UiFontFamily}"
-                       FontSize="12" Foreground="{StaticResource AccentAlertBrush}" />
+                       FontSize="12" Foreground="{DynamicResource AccentAlertBrush}" />
         </Border>
 
         <!-- Main Split: Process Table + Right Inspector Drawer -->
@@ -357,8 +357,8 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Background="{StaticResource BgCardBrush}"
-                            BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1"
+                    <Border Grid.Column="0" Background="{DynamicResource BgCardBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1"
                             CornerRadius="6" Height="34" Padding="10,0" Margin="0,0,10,0">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -366,13 +366,13 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <iconPacks:PackIconLucide Kind="Search" Width="13" Height="13"
-                                                      Foreground="{StaticResource TextMutedBrush}"
+                                                      Foreground="{DynamicResource TextMutedBrush}"
                                                       VerticalAlignment="Center" Margin="0,0,8,0" />
                             <TextBox Grid.Column="1"
                                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                      Background="Transparent" BorderThickness="0"
-                                     Foreground="{StaticResource TextPrimaryBrush}"
-                                     CaretBrush="{StaticResource AccentCpuBrush}"
+                                     Foreground="{DynamicResource TextPrimaryBrush}"
+                                     CaretBrush="{DynamicResource AccentCpuBrush}"
                                      FontFamily="{StaticResource UiFontFamily}" FontSize="12.5"
                                      VerticalContentAlignment="Center">
                                 <TextBox.Style>
@@ -383,7 +383,7 @@
                                                     <Grid>
                                                         <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
                                                         <TextBlock x:Name="Placeholder" Text="Search name or PID"
-                                                                   Foreground="{StaticResource TextMutedBrush}"
+                                                                   Foreground="{DynamicResource TextMutedBrush}"
                                                                    FontSize="12.5" VerticalAlignment="Center"
                                                                    IsHitTestVisible="False" Visibility="Collapsed" />
                                                     </Grid>
@@ -406,9 +406,9 @@
                         <RadioButton Content="Apps" GroupName="ProcFilter" IsChecked="{Binding IsFilterApps}" Style="{StaticResource FilterPillRadio}" />
                         <RadioButton Content="Background" GroupName="ProcFilter" IsChecked="{Binding IsFilterBackground}" Style="{StaticResource FilterPillRadio}" />
                         <RadioButton Content="Hot" GroupName="ProcFilter" IsChecked="{Binding IsFilterHot}"
-                                     Foreground="{StaticResource AccentAlertBrush}" Style="{StaticResource FilterPillRadio}" />
+                                     Foreground="{DynamicResource AccentAlertBrush}" Style="{StaticResource FilterPillRadio}" />
                         <RadioButton Content="Signed" GroupName="ProcFilter" IsChecked="{Binding IsFilterSigned}"
-                                     Foreground="{StaticResource AccentDiskBrush}" Style="{StaticResource FilterPillRadio}" />
+                                     Foreground="{DynamicResource AccentDiskBrush}" Style="{StaticResource FilterPillRadio}" />
                         <RadioButton Content="Protected" GroupName="ProcFilter" IsChecked="{Binding IsFilterProtected}" Style="{StaticResource FilterPillRadio}" />
                         <RadioButton Content="High RAM" GroupName="ProcFilter" IsChecked="{Binding IsFilterHighRam}" Style="{StaticResource FilterPillRadio}" />
                         <RadioButton Content="High Disk" GroupName="ProcFilter" IsChecked="{Binding IsFilterHighDisk}" Style="{StaticResource FilterPillRadio}" />
@@ -420,7 +420,7 @@
                 </Grid>
 
                 <!-- Column Header Row -->
-                <Border Grid.Row="1" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,1" Padding="14,8">
+                <Border Grid.Row="1" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,1" Padding="14,8">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="2.2*" />
@@ -468,12 +468,12 @@
                                     <ControlTemplate TargetType="ListBoxItem">
                                         <Grid Background="{TemplateBinding Background}">
                                             <Border x:Name="SelBar" Width="3" HorizontalAlignment="Left"
-                                                    Background="{StaticResource AccentCpuBrush}" Visibility="Collapsed" />
+                                                    Background="{DynamicResource AccentPrimaryBrush}" Visibility="Collapsed" />
                                             <ContentPresenter />
                                         </Grid>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsSelected" Value="True">
-                                                <Setter Property="Background" Value="#1B1E24" />
+                                                <Setter Property="Background" Value="{DynamicResource RowSelectedBgBrush}" />
                                                 <Setter TargetName="SelBar" Property="Visibility" Value="Visible" />
                                             </Trigger>
                                             <MultiTrigger>
@@ -481,7 +481,7 @@
                                                     <Condition Property="IsMouseOver" Value="True" />
                                                     <Condition Property="IsSelected" Value="False" />
                                                 </MultiTrigger.Conditions>
-                                                <Setter Property="Background" Value="#14161B" />
+                                                <Setter Property="Background" Value="{DynamicResource RowHoverBgBrush}" />
                                             </MultiTrigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -510,7 +510,7 @@
                                 <Grid>
                                     <TextBlock Text="{Binding SelectedProcess.Initial}"
                                                FontFamily="{StaticResource MonoFontFamily}" FontSize="15" FontWeight="Bold"
-                                               Foreground="{StaticResource AccentDiskBrush}"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
@@ -541,7 +541,7 @@
 
                             <Border Grid.Column="2" CornerRadius="4" Padding="7,3" VerticalAlignment="Top"
                                     BorderBrush="{Binding SelectedProcess.HotBadgeBrush}" BorderThickness="1"
-                                    Background="#1AF59E0B"
+                                    Background="{DynamicResource WarningSurfaceBgBrush}"
                                     Visibility="{Binding SelectedProcess.HasHotBadge, Converter={StaticResource BoolToVis}}">
                                 <TextBlock Text="{Binding SelectedProcess.HotBadgeText}"
                                            FontFamily="{StaticResource MonoFontFamily}" FontSize="10" FontWeight="SemiBold"
@@ -551,29 +551,29 @@
 
                         <TextBlock Text="{Binding SelectedProcess.ExecutablePath}"
                                    FontFamily="{StaticResource MonoFontFamily}" FontSize="10.5"
-                                   Foreground="{StaticResource TextMutedBrush}"
+                                   Foreground="{DynamicResource TextMutedBrush}"
                                    TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedProcess.ExecutablePath}"
                                    Margin="0,0,0,8" />
 
                         <!-- Publisher, Digital Signature & Quick Shell Actions -->
-                        <Border Background="{StaticResource BgRecessedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                        <Border Background="{DynamicResource BgRecessedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                                 BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,10">
                             <StackPanel>
                                 <Grid Margin="0,0,0,4">
-                                    <TextBlock Text="SIGNATURE" FontFamily="{StaticResource MonoFontFamily}" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" />
+                                    <TextBlock Text="SIGNATURE" FontFamily="{StaticResource MonoFontFamily}" FontSize="9.5" Foreground="{DynamicResource TextMutedBrush}" />
                                     <TextBlock Text="{Binding DetailVersionText}" Style="{StaticResource MonoMutedText}" FontSize="10" HorizontalAlignment="Right" />
                                 </Grid>
                                 <TextBlock Text="{Binding DetailSignatureStatusText}" FontFamily="{StaticResource UiFontFamily}"
                                            FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsDetailSignatureVerified}" Value="True">
-                                                    <Setter Property="Foreground" Value="{StaticResource AccentDiskBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentDiskBrush}" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding IsDetailSignatureWarning}" Value="True">
-                                                    <Setter Property="Foreground" Value="{StaticResource AccentAlertBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentAlertBrush}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -605,54 +605,25 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
 
-                            <Button Grid.Column="0" Command="{Binding OpenSelectedLocationCommand}" Cursor="Hand">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
-                                                BorderThickness="1" CornerRadius="5" Padding="6,6">
-                                            <TextBlock Text="Open Location" FontFamily="{StaticResource UiFontFamily}" FontSize="11"
-                                                       Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" />
-                                        </Border>
-                                    </ControlTemplate>
-                                </Button.Template>
-                            </Button>
-
-                            <Button Grid.Column="2" Command="{Binding ShowSelectedPropertiesCommand}" Cursor="Hand">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
-                                                BorderThickness="1" CornerRadius="5" Padding="6,6">
-                                            <TextBlock Text="Properties" FontFamily="{StaticResource UiFontFamily}" FontSize="11"
-                                                       Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" />
-                                        </Border>
-                                    </ControlTemplate>
-                                </Button.Template>
-                            </Button>
-
-                            <Button Grid.Column="4" Command="{Binding CopyProcessInfoCommand}" Cursor="Hand">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
-                                                BorderThickness="1" CornerRadius="5" Padding="6,6">
-                                            <TextBlock Text="Copy Info" FontFamily="{StaticResource UiFontFamily}" FontSize="11"
-                                                       Foreground="{StaticResource AccentRamBrush}" HorizontalAlignment="Center" />
-                                        </Border>
-                                    </ControlTemplate>
-                                </Button.Template>
-                            </Button>
+                            <Button Grid.Column="0" Content="Open Location" Command="{Binding OpenSelectedLocationCommand}"
+                                    Style="{StaticResource SecondaryActionButton}" FontSize="11" Padding="6,6" />
+                            <Button Grid.Column="2" Content="Properties" Command="{Binding ShowSelectedPropertiesCommand}"
+                                    Style="{StaticResource SecondaryActionButton}" FontSize="11" Padding="6,6" />
+                            <Button Grid.Column="4" Content="Copy Info" Command="{Binding CopyProcessInfoCommand}"
+                                    Style="{StaticResource SecondaryActionButton}" Foreground="{DynamicResource AccentRamBrush}"
+                                    FontSize="11" Padding="6,6" />
                         </Grid>
 
                         <!-- Protected Process Notice -->
-                        <Border Background="#18150E" BorderBrush="#92400E" BorderThickness="1" CornerRadius="6"
-                                Padding="10,8" Margin="0,0,0,12"
+                        <Border Style="{StaticResource WarningBannerBorder}" Padding="10,8" Margin="0,0,0,12"
                                 Visibility="{Binding IsProtectedProcessNotice, Converter={StaticResource BoolToVis}}">
                             <StackPanel>
                                 <TextBlock Text="Protected or elevated system process · some paths &amp; handle controls require Admin."
-                                           FontFamily="{StaticResource UiFontFamily}" FontSize="11" Foreground="{StaticResource AccentAlertBrush}"
+                                           FontFamily="{StaticResource UiFontFamily}" FontSize="11" Foreground="{DynamicResource AccentAlertBrush}"
                                            TextWrapping="Wrap" Margin="0,0,0,6" />
                                 <Button Content="Restart as Administrator" Command="{Binding RestartAsAdminCommand}"
-                                        HorizontalAlignment="Left" Padding="9,4" Background="{StaticResource AccentAlertBrush}"
-                                        Foreground="#0B0C0E" FontSize="11" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
+                                        HorizontalAlignment="Left" Style="{StaticResource PrimaryActionButton}"
+                                        Padding="9,4" FontSize="11" />
                             </StackPanel>
                         </Border>
 
@@ -666,33 +637,30 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
 
-                            <Border Grid.Column="0" Background="{StaticResource BgRecessedBrush}"
-                                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                            <Border Grid.Column="0" Style="{StaticResource RecessedWellBorder}" Padding="10,8">
                                 <StackPanel>
-                                    <TextBlock Text="THREADS" FontFamily="{StaticResource MonoFontFamily}" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" />
-                                    <TextBlock Text="{Binding SelectedProcess.ThreadCount}" FontFamily="{StaticResource UiFontFamily}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3,0,0" />
+                                    <TextBlock Text="THREADS" FontFamily="{StaticResource MonoFontFamily}" FontSize="9.5" Foreground="{DynamicResource TextMutedBrush}" />
+                                    <TextBlock Text="{Binding SelectedProcess.ThreadCount}" FontFamily="{StaticResource UiFontFamily}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,3,0,0" />
                                 </StackPanel>
                             </Border>
 
-                            <Border Grid.Column="2" Background="{StaticResource BgRecessedBrush}"
-                                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                            <Border Grid.Column="2" Style="{StaticResource RecessedWellBorder}" Padding="10,8">
                                 <StackPanel>
-                                    <TextBlock Text="HANDLES" FontFamily="{StaticResource MonoFontFamily}" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" />
-                                    <TextBlock Text="{Binding SelectedProcess.HandleCount}" FontFamily="{StaticResource UiFontFamily}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3,0,0" />
+                                    <TextBlock Text="HANDLES" FontFamily="{StaticResource MonoFontFamily}" FontSize="9.5" Foreground="{DynamicResource TextMutedBrush}" />
+                                    <TextBlock Text="{Binding SelectedProcess.HandleCount}" FontFamily="{StaticResource UiFontFamily}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,3,0,0" />
                                 </StackPanel>
                             </Border>
 
-                            <Border Grid.Column="4" Background="{StaticResource BgRecessedBrush}"
-                                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                            <Border Grid.Column="4" Style="{StaticResource RecessedWellBorder}" Padding="10,8">
                                 <StackPanel>
-                                    <TextBlock Text="STARTED" FontFamily="{StaticResource MonoFontFamily}" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" />
-                                    <TextBlock Text="{Binding SelectedProcess.StartedTimeText}" FontFamily="{StaticResource UiFontFamily}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3,0,0" />
+                                    <TextBlock Text="STARTED" FontFamily="{StaticResource MonoFontFamily}" FontSize="9.5" Foreground="{DynamicResource TextMutedBrush}" />
+                                    <TextBlock Text="{Binding SelectedProcess.StartedTimeText}" FontFamily="{StaticResource UiFontFamily}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,3,0,0" />
                                 </StackPanel>
                             </Border>
                         </Grid>
 
                         <!-- Mini 30s Sparkline -->
-                        <Border BorderBrush="#1F2228" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,14">
+                        <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,14">
                             <lvc:CartesianChart Height="58"
                                                 Series="{Binding SparklineSeries}"
                                                 XAxes="{Binding SparklineXAxes}"
@@ -705,14 +673,14 @@
 
                         <!-- 5-Stop Priority Stepper -->
                         <Grid Margin="0,0,0,6">
-                            <TextBlock Text="PRIORITY" FontFamily="{StaticResource MonoFontFamily}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
+                            <TextBlock Text="PRIORITY" FontFamily="{StaticResource MonoFontFamily}" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" />
                             <TextBlock Text="{Binding SelectedProcess.PriorityText}"
                                        FontFamily="{StaticResource UiFontFamily}" FontSize="12" FontWeight="SemiBold"
-                                       Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Right" />
+                                       Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Right" />
                         </Grid>
 
                         <Grid Margin="0,4,0,2">
-                            <Border Height="2" Background="#2B2E36" VerticalAlignment="Center" Margin="14,0" />
+                            <Border Height="2" Background="{DynamicResource BorderStrongBrush}" VerticalAlignment="Center" Margin="14,0" />
                             <UniformGrid Columns="5">
                                 <RadioButton GroupName="PriorityStops" IsChecked="{Binding IsPriorityLow, Mode=OneWay}"
                                              Command="{Binding ChangePriorityCommand}"
@@ -738,30 +706,30 @@
                         </Grid>
 
                         <Grid Margin="0,0,0,16">
-                            <TextBlock Text="Low" FontFamily="{StaticResource UiFontFamily}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
-                            <TextBlock Text="High" FontFamily="{StaticResource UiFontFamily}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Right" />
+                            <TextBlock Text="Low" FontFamily="{StaticResource UiFontFamily}" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" />
+                            <TextBlock Text="High" FontFamily="{StaticResource UiFontFamily}" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right" />
                         </Grid>
 
                         <!-- Child Processes Preview -->
                         <TextBlock Text="CHILD PROCESSES" FontFamily="{StaticResource MonoFontFamily}" FontSize="10.5"
-                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,8" />
+                                   Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,8" />
 
                         <StackPanel Margin="0,0,0,16">
                             <TextBlock Style="{StaticResource MonoValueText}" Margin="0,0,0,4">
                                 <Run Text="{Binding SelectedProcess.Name, Mode=OneWay}" />
                                 <Run Text=" " />
-                                <Run Text="{Binding SelectedProcess.Pid, Mode=OneWay}" Foreground="{StaticResource TextMutedBrush}" />
+                                <Run Text="{Binding SelectedProcess.Pid, Mode=OneWay}" Foreground="{DynamicResource TextMutedBrush}" />
                             </TextBlock>
 
                             <ItemsControl ItemsSource="{Binding ChildProcesses}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <TextBlock Style="{StaticResource MonoMutedText}" Margin="2,2,0,2">
-                                            <Run Text="├─ " Foreground="{StaticResource TextMutedBrush}" />
-                                            <Run Text="{Binding DisplayName, Mode=OneWay}" Foreground="{StaticResource TextSecondaryBrush}" />
+                                            <Run Text="├─ " Foreground="{DynamicResource TextMutedBrush}" />
+                                            <Run Text="{Binding DisplayName, Mode=OneWay}" Foreground="{DynamicResource TextSecondaryBrush}" />
                                             <Run Text=" " />
-                                            <Run Text="{Binding PidText, Mode=OneWay}" Foreground="{StaticResource TextMutedBrush}" />
-                                            <Run Text=" · " Foreground="{StaticResource TextMutedBrush}" />
+                                            <Run Text="{Binding PidText, Mode=OneWay}" Foreground="{DynamicResource TextMutedBrush}" />
+                                            <Run Text=" · " Foreground="{DynamicResource TextMutedBrush}" />
                                             <Run Text="{Binding MemoryText, Mode=OneWay}" />
                                         </TextBlock>
                                     </DataTemplate>
@@ -769,7 +737,7 @@
                             </ItemsControl>
 
                             <TextBlock Text="No direct child processes" FontFamily="{StaticResource MonoFontFamily}"
-                                       FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0">
+                                       FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -786,12 +754,12 @@
                         <!-- Historical Process Resource Usage (from SQLite process_peak_samples) -->
                         <Grid Margin="0,0,0,6">
                             <TextBlock Text="PEAK HISTORY" FontFamily="{StaticResource MonoFontFamily}" FontSize="10.5"
-                                       Foreground="{StaticResource TextMutedBrush}" />
+                                       Foreground="{DynamicResource TextMutedBrush}" />
                             <TextBlock Text="{Binding ProcessPeakSummaryText}" Style="{StaticResource MonoMutedText}"
                                        FontSize="10" HorizontalAlignment="Right" />
                         </Grid>
 
-                        <Border Background="{StaticResource BgRecessedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                        <Border Background="{DynamicResource BgRecessedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                                 BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,14">
                             <StackPanel>
                                 <ItemsControl ItemsSource="{Binding ProcessPeakHistory}">
@@ -805,9 +773,9 @@
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Grid.Column="0" Text="{Binding OccurredLocalText}" Style="{StaticResource MonoMutedText}" FontSize="10" />
                                                 <TextBlock Grid.Column="1" Style="{StaticResource MonoValueText}" FontSize="10.5">
-                                                    <Run Text="{Binding CpuText, Mode=OneWay}" Foreground="{StaticResource AccentCpuBrush}" />
-                                                    <Run Text=" · " Foreground="{StaticResource TextMutedBrush}" />
-                                                    <Run Text="{Binding RamText, Mode=OneWay}" Foreground="{StaticResource AccentRamBrush}" />
+                                                    <Run Text="{Binding CpuText, Mode=OneWay}" Foreground="{DynamicResource AccentCpuBrush}" />
+                                                    <Run Text=" · " Foreground="{DynamicResource TextMutedBrush}" />
+                                                    <Run Text="{Binding RamText, Mode=OneWay}" Foreground="{DynamicResource AccentRamBrush}" />
                                                 </TextBlock>
                                                 <TextBlock Grid.Column="2" Text="{Binding TriggerReason}" Style="{StaticResource MonoMutedText}" FontSize="9.5" />
                                             </Grid>
@@ -832,55 +800,34 @@
                         </Border>
 
                         <!-- Action Feedback / Elevation Prompt -->
-                        <Border Background="#18150E" BorderBrush="#92400E" BorderThickness="1" CornerRadius="6"
+                        <Border Style="{StaticResource WarningBannerBorder}"
                                 Padding="12,10" Margin="0,0,0,12"
                                 Visibility="{Binding HasActionFeedback, Converter={StaticResource BoolToVis}}">
                             <StackPanel>
                                 <TextBlock Text="{Binding ActionFeedbackMessage}" FontFamily="{StaticResource UiFontFamily}"
-                                           FontSize="12" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                                           FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
                                 <Button Content="Restart as Administrator"
                                         Command="{Binding RestartAsAdminCommand}"
+                                        Style="{StaticResource PrimaryActionButton}"
                                         Margin="0,8,0,0" Padding="10,6" HorizontalAlignment="Left"
-                                        Background="{StaticResource AccentAlertBrush}" Foreground="#0B0C0E"
-                                        FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"
                                         Visibility="{Binding RequiresElevation, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
                         </Border>
 
                         <!-- Trigger Button -->
-                        <Button Command="{Binding RequestEndProcessCommand}" Cursor="Hand" Margin="0,4,0,0">
-                            <Button.Style>
-                                <Style TargetType="Button">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                    <Setter Property="Template">
-                                        <Setter.Value>
-                                            <ControlTemplate TargetType="Button">
-                                                <Border Background="#1F1215" BorderBrush="#7F1D1D" BorderThickness="1"
-                                                        CornerRadius="6" Padding="14,10">
-                                                    <TextBlock Text="End process" FontFamily="{StaticResource UiFontFamily}"
-                                                               FontSize="12.5" FontWeight="SemiBold"
-                                                               Foreground="{StaticResource AccentDangerBrush}"
-                                                               HorizontalAlignment="Center" />
-                                                </Border>
-                                            </ControlTemplate>
-                                        </Setter.Value>
-                                    </Setter>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ConfirmEndVisible}" Value="True">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
+                        <Button Content="End process"
+                                Command="{Binding RequestEndProcessCommand}"
+                                Style="{StaticResource DangerActionButton}"
+                                Padding="14,10" Margin="0,4,0,0"
+                                Visibility="{Binding ConfirmEndVisible, Converter={StaticResource InverseBoolToVis}}" />
 
                         <!-- Inline Confirmation Card -->
-                        <Border Background="#1B1214" BorderBrush="#881337" BorderThickness="1" CornerRadius="8" Padding="14"
+                        <Border Style="{StaticResource DangerBannerBorder}" CornerRadius="8" Padding="14"
                                 Visibility="{Binding ConfirmEndVisible, Converter={StaticResource BoolToVis}}">
                             <StackPanel>
                                 <TextBlock Text="{Binding ConfirmEndPrompt}"
                                            FontFamily="{StaticResource UiFontFamily}" FontSize="12.5"
-                                           Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                                           Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -888,27 +835,18 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
 
-                                    <Button Grid.Column="0" Command="{Binding CancelEndProcessCommand}"
-                                            HorizontalAlignment="Stretch" Cursor="Hand">
-                                        <Button.Template>
-                                            <ControlTemplate TargetType="Button">
-                                                <Border Background="#23252C" BorderBrush="#383B44" BorderThickness="1"
-                                                        CornerRadius="6" Padding="10,9">
-                                                    <TextBlock Text="Cancel" FontFamily="{StaticResource UiFontFamily}"
-                                                               FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}"
-                                                               HorizontalAlignment="Center" />
-                                                </Border>
-                                            </ControlTemplate>
-                                        </Button.Template>
-                                    </Button>
+                                    <Button Grid.Column="0" Content="Cancel"
+                                            Command="{Binding CancelEndProcessCommand}"
+                                            Style="{StaticResource SecondaryActionButton}"
+                                            HorizontalAlignment="Stretch" Padding="10,9" />
 
                                     <Button Grid.Column="2" Command="{Binding ConfirmEndProcessCommand}"
                                             HorizontalAlignment="Stretch" Cursor="Hand">
                                         <Button.Template>
                                             <ControlTemplate TargetType="Button">
-                                                <Border Background="#F43F5E" CornerRadius="6" Padding="10,9">
+                                                <Border Background="{DynamicResource AccentDangerBrush}" CornerRadius="6" Padding="10,9">
                                                     <TextBlock Text="End process" FontFamily="{StaticResource UiFontFamily}"
-                                                               FontSize="12.5" FontWeight="SemiBold" Foreground="White"
+                                                               FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextOnAccentBrush}"
                                                                HorizontalAlignment="Center" />
                                                 </Border>
                                             </ControlTemplate>
