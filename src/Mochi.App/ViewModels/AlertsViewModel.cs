@@ -15,16 +15,8 @@ public sealed partial class AlertsViewModel : ObservableObject, IDisposable
     private readonly IToastNotificationService _toastService;
     private readonly INavigationService _navigationService;
     private readonly IAlertRepository? _alertRepository;
+    private readonly IThemeService? _themeService;
     private bool _suppressRuleSave;
-
-    private static readonly SolidColorBrush CpuRuleBrush = new(Color.FromRgb(0xF9, 0x73, 0x16));
-    private static readonly SolidColorBrush RamRuleBrush = new(Color.FromRgb(0x38, 0xBD, 0xF8));
-    private static readonly SolidColorBrush DiskRuleBrush = new(Color.FromRgb(0xA3, 0xE6, 0x35));
-    private static readonly SolidColorBrush BatteryRuleBrush = new(Color.FromRgb(0xF5, 0x9E, 0x0B));
-    private static readonly SolidColorBrush CustomRuleBrush = new(Color.FromRgb(0xA7, 0x8B, 0xFA));
-    private static readonly SolidColorBrush CriticalBrush = new(Color.FromRgb(0xEF, 0x44, 0x44));
-    private static readonly SolidColorBrush WarningBrush = new(Color.FromRgb(0xF5, 0x9E, 0x0B));
-    private static readonly SolidColorBrush InfoBrush = new(Color.FromRgb(0x38, 0xBD, 0xF8));
 
     // CPU Rule
     [ObservableProperty] private bool _cpuEnabled = true;
@@ -89,7 +81,7 @@ public sealed partial class AlertsViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _spotlightTag = string.Empty;
     [ObservableProperty] private string _spotlightTime = string.Empty;
     [ObservableProperty] private string _spotlightSeverityText = "WARNING";
-    [ObservableProperty] private Brush _spotlightSeverityBrush = WarningBrush;
+    [ObservableProperty] private Brush _spotlightSeverityBrush = ThemePalette.Dark.AccentWarningBrush;
     [ObservableProperty] private string _spotlightHeadline = string.Empty;
     [ObservableProperty] private string _spotlightExplanation = string.Empty;
     [ObservableProperty] private string _spotlightInspectButtonText = "Inspect process";
@@ -117,12 +109,17 @@ public sealed partial class AlertsViewModel : ObservableObject, IDisposable
         IAlertEngine alertEngine,
         IToastNotificationService toastService,
         INavigationService navigationService,
-        IAlertRepository? alertRepository = null)
+        IAlertRepository? alertRepository = null,
+        IThemeService? themeService = null)
     {
         _alertEngine = alertEngine;
         _toastService = toastService;
         _navigationService = navigationService;
         _alertRepository = alertRepository;
+        _themeService = themeService;
+
+        if (_themeService is not null)
+            _themeService.ThemeChanged += OnThemeChanged;
 
         _alertEngine.StateChanged += OnAlertStateChanged;
         SyncFromEngine();
@@ -150,6 +147,9 @@ public sealed partial class AlertsViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void SendTestNotification() => _toastService.ShowTestNotification();
+
+    [RelayCommand]
+    private void OpenTimeline() => _navigationService.Navigate(AppRoute.Timeline);
 
     [RelayCommand]
     private void ClearHistoryFilters()
@@ -503,14 +503,15 @@ public sealed partial class AlertsViewModel : ObservableObject, IDisposable
                         ? "Yesterday"
                         : local.ToString("ddd");
 
+                ThemePalette palette = _themeService?.CurrentPalette ?? ThemePalette.Dark;
                 Brush color = entry.Category switch
                 {
-                    AlertCategory.Cpu => CpuRuleBrush,
-                    AlertCategory.Memory or AlertCategory.Network => RamRuleBrush,
-                    AlertCategory.Disk => DiskRuleBrush,
-                    AlertCategory.Battery => BatteryRuleBrush,
-                    AlertCategory.PerProcess => CustomRuleBrush,
-                    _ => CpuRuleBrush
+                    AlertCategory.Cpu => palette.AccentCpuBrush,
+                    AlertCategory.Memory or AlertCategory.Network => palette.AccentRamBrush,
+                    AlertCategory.Disk => palette.AccentDiskBrush,
+                    AlertCategory.Battery => palette.AccentWarningBrush,
+                    AlertCategory.PerProcess => palette.AccentGpuBrush,
+                    _ => palette.AccentCpuBrush
                 };
 
                 HistoryItems.Add(new AlertHistoryItemViewModel(
@@ -531,15 +532,25 @@ public sealed partial class AlertsViewModel : ObservableObject, IDisposable
             ApplyList();
     }
 
-    private static Brush GetSeverityBrush(AlertSeverity severity) => severity switch
+    private Brush GetSeverityBrush(AlertSeverity severity)
     {
-        AlertSeverity.Critical => CriticalBrush,
-        AlertSeverity.Warning => WarningBrush,
-        _ => InfoBrush
-    };
+        ThemePalette palette = _themeService?.CurrentPalette ?? ThemePalette.Dark;
+        return severity switch
+        {
+            AlertSeverity.Critical => palette.AccentDangerBrush,
+            AlertSeverity.Warning => palette.AccentWarningBrush,
+            _ => palette.AccentInfoBrush
+        };
+    }
+
+    private void OnThemeChanged(object? sender, ThemePalette palette) => SyncFromEngine();
 
     public void Dispose()
-        => _alertEngine.StateChanged -= OnAlertStateChanged;
+    {
+        _alertEngine.StateChanged -= OnAlertStateChanged;
+        if (_themeService is not null)
+            _themeService.ThemeChanged -= OnThemeChanged;
+    }
 }
 
 public sealed record ProcessAlertRuleRow(
