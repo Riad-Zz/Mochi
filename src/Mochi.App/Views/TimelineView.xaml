@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
              xmlns:controls="clr-namespace:Mochi.App.Controls"
-             Background="{StaticResource BgCanvasBrush}">
+             Background="{DynamicResource BgCanvasBrush}"
+             SizeChanged="OnViewSizeChanged">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <Grid Margin="26,20,26,24">
@@ -17,14 +18,25 @@
             </Grid.RowDefinitions>
 
             <!-- Header Strip -->
-            <Grid Grid.Row="0" Margin="0,0,0,14">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="{Binding RangeHeaderText, StringFormat={}HISTORICAL ANALYSIS · {0}}" Style="{StaticResource PageEyebrowText}" />
+            <Grid x:Name="HeaderLayoutGrid" Grid.Row="0" Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition x:Name="HeaderRightColumn" Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                    <TextBlock Text="{Binding RangeHeaderText, StringFormat={}HISTORICAL ANALYSIS · {0}}"
+                               Style="{StaticResource PageEyebrowText}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="Timeline &amp; History" Style="{StaticResource PageTitleText}" Margin="0,2,0,0" />
                 </StackPanel>
 
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Border Style="{StaticResource HeaderPillBorder}" Padding="3" Margin="0,0,8,0">
+                <WrapPanel x:Name="HeaderActionsPanel" Grid.Row="0" Grid.Column="1"
+                           Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Border Style="{StaticResource HeaderPillBorder}" Padding="3" Margin="0,2,8,2">
                         <StackPanel Orientation="Horizontal">
                             <RadioButton Content="DAY" GroupName="TlFrame" IsChecked="{Binding IsDaySelected}" Style="{StaticResource WindowPillRadio}" />
                             <RadioButton Content="WEEK" GroupName="TlFrame" IsChecked="{Binding IsWeekSelected}" Style="{StaticResource WindowPillRadio}" />
@@ -34,105 +46,129 @@
                         </StackPanel>
                     </Border>
 
-                    <Button Command="{Binding PreviousPeriodCommand}" Cursor="Hand" Margin="0,0,4,0">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border Style="{StaticResource HeaderPillBorder}" Width="32">
-                                    <TextBlock Text="◀" Style="{StaticResource MonoValueText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Border>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
-                    <Button Command="{Binding JumpTodayCommand}" Cursor="Hand" Margin="0,0,4,0">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border Style="{StaticResource HeaderPillBorder}" Padding="10,0">
-                                    <TextBlock Text="Today" FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
-                                </Border>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
-                    <Button Command="{Binding NextPeriodCommand}" Cursor="Hand" Margin="0,0,8,0">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border Style="{StaticResource HeaderPillBorder}" Width="32">
-                                    <TextBlock Text="▶" Style="{StaticResource MonoValueText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Border>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
-
-                    <Button Command="{Binding RefreshCommand}" Cursor="Hand" Margin="0,0,8,0">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border Style="{StaticResource HeaderPillBorder}" Padding="12,0">
-                                    <TextBlock Text="Refresh" FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
-                                </Border>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
-
-                    <Button Command="{Binding ExportCsvCommand}" Cursor="Hand">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border Style="{StaticResource HeaderPillBorder}" Padding="12,0">
-                                    <TextBlock Text="Export CSV" FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
-                                </Border>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
-                </StackPanel>
-            </Grid>
-
-            <!-- Custom Date Picker / Compare Toolbar -->
-            <Border Grid.Row="1" Style="{StaticResource TelemetryCardBorder}" Padding="14,10" Margin="0,0,0,14">
-                <Grid>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal" Visibility="{Binding IsCustomSelected, Converter={StaticResource BoolToVis}}" Margin="0,0,16,0">
-                            <TextBlock Text="From" Style="{StaticResource MonoMutedText}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <DatePicker SelectedDate="{Binding CustomStartDate, Mode=TwoWay}" Margin="0,0,10,0" />
-                            <TextBlock Text="To" Style="{StaticResource MonoMutedText}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <DatePicker SelectedDate="{Binding CustomEndDate, Mode=TwoWay}" Margin="0,0,8,0" />
-                            <Button Command="{Binding RefreshCommand}" Content="Apply" Padding="10,4" Cursor="Hand" />
-                        </StackPanel>
-
-                        <CheckBox Content="CPU" IsChecked="{Binding ShowCpuSeries, Mode=TwoWay}" Foreground="{StaticResource AccentCpuBrush}" FontFamily="{StaticResource MonoFontFamily}" Margin="0,0,12,0" VerticalAlignment="Center" />
-                        <CheckBox Content="RAM" IsChecked="{Binding ShowRamSeries, Mode=TwoWay}" Foreground="{StaticResource AccentRamBrush}" FontFamily="{StaticResource MonoFontFamily}" Margin="0,0,12,0" VerticalAlignment="Center" />
-                        <CheckBox Content="Disk" IsChecked="{Binding ShowDiskSeries, Mode=TwoWay}" Foreground="{StaticResource AccentDiskBrush}" FontFamily="{StaticResource MonoFontFamily}" Margin="0,0,12,0" VerticalAlignment="Center" />
-                        <CheckBox Content="GPU" IsChecked="{Binding ShowGpuSeries, Mode=TwoWay}" Foreground="#A78BFA" FontFamily="{StaticResource MonoFontFamily}" Margin="0,0,12,0" VerticalAlignment="Center" />
-                        <CheckBox Content="Network" IsChecked="{Binding ShowNetSeries, Mode=TwoWay}" Foreground="#2DD4BF" FontFamily="{StaticResource MonoFontFamily}" Margin="0,0,12,0" VerticalAlignment="Center" />
-                        <CheckBox Content="Battery" IsChecked="{Binding ShowBatterySeries, Mode=TwoWay}" Foreground="#FBBF24" FontFamily="{StaticResource MonoFontFamily}" VerticalAlignment="Center" />
-                    </StackPanel>
-
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <CheckBox Content="Compare Dates" IsChecked="{Binding IsCompareMode, Mode=TwoWay}"
-                                  Foreground="{StaticResource TextPrimaryBrush}" FontFamily="{StaticResource UiFontFamily}"
-                                  FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <DatePicker SelectedDate="{Binding CompareDateBTime, Mode=TwoWay}"
-                                    Visibility="{Binding IsCompareMode, Converter={StaticResource BoolToVis}}" Margin="0,0,10,0" />
-                        <Button Command="{Binding ResetZoomCommand}" Cursor="Hand">
+                    <StackPanel Orientation="Horizontal" Margin="0,2,8,2">
+                        <Button Command="{Binding PreviousPeriodCommand}" Cursor="Hand" Margin="0,0,4,0">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
-                                    <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="5" Padding="10,5">
-                                        <TextBlock Text="Reset Zoom" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <Border Style="{StaticResource HeaderPillBorder}" Width="32">
+                                        <TextBlock Text="◀" Style="{StaticResource MonoValueText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                        <Button Command="{Binding JumpTodayCommand}" Cursor="Hand" Margin="0,0,4,0">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Style="{StaticResource HeaderPillBorder}" Padding="10,0">
+                                        <TextBlock Text="Today" FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                        <Button Command="{Binding NextPeriodCommand}" Cursor="Hand">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Style="{StaticResource HeaderPillBorder}" Width="32">
+                                        <TextBlock Text="▶" Style="{StaticResource MonoValueText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>
                     </StackPanel>
-                </Grid>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,2,0,2">
+                        <Button Content="Refresh" Command="{Binding RefreshCommand}" Style="{StaticResource SecondaryActionButton}" Margin="0,0,8,0" />
+                        <Button Content="Export CSV" Command="{Binding ExportCsvCommand}" Style="{StaticResource SecondaryActionButton}" />
+                    </StackPanel>
+                </WrapPanel>
+            </Grid>
+
+            <!-- Custom Date Picker / Series Filter / Compare Toolbar -->
+            <Border Grid.Row="1" Style="{StaticResource TelemetryCardBorder}" Padding="14,10" Margin="0,0,0,14">
+                <StackPanel>
+                    <!-- Custom Range Row (shown only when CUSTOM is selected) -->
+                    <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1"
+                            Padding="0,0,0,8" Margin="0,0,0,8"
+                            Visibility="{Binding IsCustomSelected, Converter={StaticResource BoolToVis}}">
+                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="From" Style="{StaticResource MonoMutedText}" VerticalAlignment="Center" Margin="0,2,6,2" />
+                            <DatePicker SelectedDate="{Binding CustomStartDate, Mode=TwoWay}"
+                                        SelectedDateFormat="Short" Width="122" Margin="0,2,12,2" />
+                            <TextBlock Text="To" Style="{StaticResource MonoMutedText}" VerticalAlignment="Center" Margin="0,2,6,2" />
+                            <DatePicker SelectedDate="{Binding CustomEndDate, Mode=TwoWay}"
+                                        SelectedDateFormat="Short" Width="122" Margin="0,2,10,2" />
+                            <Button Command="{Binding RefreshCommand}" Content="Apply"
+                                    Style="{StaticResource SecondaryActionButton}" Padding="12,5" Margin="0,2,0,2" />
+                        </WrapPanel>
+                    </Border>
+
+                    <!-- Series Checkboxes + Compare Controls + Zoom & Filter Clear -->
+                    <Grid x:Name="ToolbarLayoutGrid">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition x:Name="ToolbarRightColumn" Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <WrapPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <CheckBox Content="CPU" IsChecked="{Binding ShowCpuSeries, Mode=TwoWay}"
+                                      Style="{StaticResource InlineFilterCheckBoxStyle}"
+                                      Foreground="{DynamicResource AccentCpuBrush}" FontFamily="{StaticResource MonoFontFamily}" Margin="0,2,14,2" />
+                            <CheckBox Content="RAM" IsChecked="{Binding ShowRamSeries, Mode=TwoWay}"
+                                      Style="{StaticResource InlineFilterCheckBoxStyle}"
+                                      Foreground="{DynamicResource AccentRamBrush}" FontFamily="{StaticResource MonoFontFamily}" Margin="0,2,14,2" />
+                            <CheckBox Content="Disk" IsChecked="{Binding ShowDiskSeries, Mode=TwoWay}"
+                                      Style="{StaticResource InlineFilterCheckBoxStyle}"
+                                      Foreground="{DynamicResource AccentDiskBrush}" FontFamily="{StaticResource MonoFontFamily}" Margin="0,2,14,2" />
+                            <CheckBox Content="GPU" IsChecked="{Binding ShowGpuSeries, Mode=TwoWay}"
+                                      Style="{StaticResource InlineFilterCheckBoxStyle}"
+                                      Foreground="{DynamicResource AccentGpuBrush}" FontFamily="{StaticResource MonoFontFamily}" Margin="0,2,14,2" />
+                            <CheckBox Content="Network" IsChecked="{Binding ShowNetSeries, Mode=TwoWay}"
+                                      Style="{StaticResource InlineFilterCheckBoxStyle}"
+                                      Foreground="{DynamicResource AccentNetBrush}" FontFamily="{StaticResource MonoFontFamily}" Margin="0,2,14,2" />
+                            <CheckBox Content="Battery" IsChecked="{Binding ShowBatterySeries, Mode=TwoWay}"
+                                      Style="{StaticResource InlineFilterCheckBoxStyle}"
+                                      Foreground="{DynamicResource AccentAlertBrush}" FontFamily="{StaticResource MonoFontFamily}" Margin="0,2,0,2" />
+                        </WrapPanel>
+
+                        <WrapPanel x:Name="ToolbarActionsPanel" Grid.Row="0" Grid.Column="1"
+                                   Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <CheckBox Content="Compare Dates" IsChecked="{Binding IsCompareMode, Mode=TwoWay}"
+                                      Style="{StaticResource InlineFilterCheckBoxStyle}"
+                                      Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="{StaticResource UiFontFamily}"
+                                      FontSize="12" Margin="0,2,10,2" />
+                            <DatePicker SelectedDate="{Binding CompareDateBTime, Mode=TwoWay}"
+                                        SelectedDateFormat="Short" Width="122"
+                                        Visibility="{Binding IsCompareMode, Converter={StaticResource BoolToVis}}"
+                                        Margin="0,2,10,2" />
+                            <Button Content="Reset Zoom" Command="{Binding ResetZoomCommand}"
+                                    Style="{StaticResource SecondaryActionButton}" Margin="0,2,8,2" />
+                            <Button Content="Clear Filters" Command="{Binding ClearFiltersCommand}"
+                                    Style="{StaticResource SecondaryActionButton}" Margin="0,2,0,2" />
+                        </WrapPanel>
+                    </Grid>
+                </StackPanel>
             </Border>
 
             <!-- Unified Zoomable Multi-Resource Chart -->
             <Border Grid.Row="2" Style="{StaticResource TelemetryCardBorder}" Margin="0,0,0,14">
                 <StackPanel>
                     <Grid Margin="0,0,0,8">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Resource Utilization &amp; Peak Windows" Style="{StaticResource CardTitleText}" />
-                            <TextBlock Text="scroll wheel to zoom · drag to pan" Style="{StaticResource MonoMutedText}" Margin="12,1,0,0" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <TextBlock Text="{Binding StatusFeedback}" Style="{StaticResource MonoValueText}" Foreground="{StaticResource AccentDiskBrush}"
-                                   HorizontalAlignment="Right" Visibility="{Binding HasStatusFeedback, Converter={StaticResource BoolToVis}}" />
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Resource Utilization &amp; Peak Windows" Style="{StaticResource CardTitleText}" Margin="0,0,12,0" />
+                            <TextBlock Text="scroll wheel to zoom · drag to pan" Style="{StaticResource MonoMutedText}" VerticalAlignment="Center" />
+                        </WrapPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding StatusFeedback}" Style="{StaticResource MonoValueText}"
+                                   Foreground="{DynamicResource AccentDiskBrush}" Margin="12,0,0,0"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   Visibility="{Binding HasStatusFeedback, Converter={StaticResource BoolToVis}}" />
                     </Grid>
 
                     <lvc:CartesianChart Height="270"
@@ -145,7 +181,7 @@
                                         Background="Transparent" />
 
                     <TextBlock Text="Collecting 15-second telemetry buckets in background… check back shortly as samples accumulate."
-                               Style="{StaticResource MonoMutedText}" Margin="0,8,0,0"
+                               Style="{StaticResource MonoMutedText}" Margin="0,8,0,0" TextWrapping="Wrap"
                                Visibility="{Binding HasNoSamples, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
             </Border>
@@ -155,33 +191,39 @@
                     Visibility="{Binding IsCompareMode, Converter={StaticResource BoolToVis}}">
                 <StackPanel>
                     <Grid Margin="0,0,0,10">
-                        <TextBlock Text="Date Comparison (CPU Average by Time of Day)" Style="{StaticResource CardTitleText}" />
-                    </Grid>
-
-                    <Grid Margin="0,0,0,12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="CPU AVG (A vs B)" Style="{StaticResource MonoMutedText}" FontSize="10" />
-                            <TextBlock Text="{Binding CompareCpuSummary}" Style="{StaticResource MonoValueText}" Foreground="{StaticResource AccentCpuBrush}" Margin="0,2,0,0" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1">
-                            <TextBlock Text="RAM AVG (A vs B)" Style="{StaticResource MonoMutedText}" FontSize="10" />
-                            <TextBlock Text="{Binding CompareRamSummary}" Style="{StaticResource MonoValueText}" Foreground="{StaticResource AccentRamBrush}" Margin="0,2,0,0" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="DISK AVG (A vs B)" Style="{StaticResource MonoMutedText}" FontSize="10" />
-                            <TextBlock Text="{Binding CompareDiskSummary}" Style="{StaticResource MonoValueText}" Foreground="{StaticResource AccentDiskBrush}" Margin="0,2,0,0" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="3">
-                            <TextBlock Text="NET AVG (A vs B)" Style="{StaticResource MonoMutedText}" FontSize="10" />
-                            <TextBlock Text="{Binding CompareNetSummary}" Style="{StaticResource MonoValueText}" Foreground="#2DD4BF" Margin="0,2,0,0" />
-                        </StackPanel>
+                        <TextBlock Grid.Column="0" Text="Date Comparison (CPU Average by Time of Day)"
+                                   Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="1" Text="{Binding CompareLegendText}"
+                                   Style="{StaticResource MonoMutedText}" FontSize="11"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0" />
                     </Grid>
+
+                    <UniformGrid x:Name="CompareSummaryGrid" Columns="4" Margin="0,0,0,10">
+                        <StackPanel Margin="0,0,14,6">
+                            <TextBlock Text="CPU AVG (A vs B)" Style="{StaticResource MonoMutedText}" FontSize="10" />
+                            <TextBlock Text="{Binding CompareCpuSummary}" Style="{StaticResource MonoValueText}"
+                                       Foreground="{DynamicResource AccentCpuBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,14,6">
+                            <TextBlock Text="RAM AVG (A vs B)" Style="{StaticResource MonoMutedText}" FontSize="10" />
+                            <TextBlock Text="{Binding CompareRamSummary}" Style="{StaticResource MonoValueText}"
+                                       Foreground="{DynamicResource AccentRamBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,14,6">
+                            <TextBlock Text="DISK AVG (A vs B)" Style="{StaticResource MonoMutedText}" FontSize="10" />
+                            <TextBlock Text="{Binding CompareDiskSummary}" Style="{StaticResource MonoValueText}"
+                                       Foreground="{DynamicResource AccentDiskBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,6">
+                            <TextBlock Text="NET AVG (A vs B)" Style="{StaticResource MonoMutedText}" FontSize="10" />
+                            <TextBlock Text="{Binding CompareNetSummary}" Style="{StaticResource MonoValueText}"
+                                       Foreground="{DynamicResource AccentNetBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </UniformGrid>
 
                     <lvc:CartesianChart Height="180"
                                         Series="{Binding CompareSeries}"
@@ -193,52 +235,57 @@
             </Border>
 
             <!-- Bottom Split: Left Summaries & Peak Windows | Right Event Feed -->
-            <Grid Grid.Row="4">
+            <Grid x:Name="BottomSplitGrid" Grid.Row="4">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.15*" MinWidth="360" />
-                    <ColumnDefinition Width="16" />
-                    <ColumnDefinition Width="1*" MinWidth="300" />
+                    <ColumnDefinition x:Name="BottomLeftColumn" Width="1.15*" />
+                    <ColumnDefinition x:Name="BottomSplitterColumn" Width="16" />
+                    <ColumnDefinition x:Name="BottomRightColumn" Width="1*" />
                 </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition x:Name="BottomRowSpacer" Height="0" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-                <GridSplitter Grid.Column="1" Style="{StaticResource VerticalSplitGrip}" />
+                <GridSplitter x:Name="BottomSplitter" Grid.Row="0" Grid.Column="1" Style="{StaticResource VerticalSplitGrip}" />
 
                 <!-- Left: Min/Avg/Max Table + Peak Periods & Culprits -->
-                <StackPanel Grid.Column="0">
+                <StackPanel x:Name="BottomLeftStack" Grid.Row="0" Grid.Column="0">
                     <Border Style="{StaticResource TelemetryCardBorder}" Margin="0,0,0,14">
-                        <StackPanel>
+                        <StackPanel Grid.IsSharedSizeScope="True">
                             <TextBlock Text="Min / Avg / Max Summary" Style="{StaticResource CardTitleText}" Margin="0,0,0,10" />
                             <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="1.2*" />
-                                    <ColumnDefinition Width="0.8*" />
-                                    <ColumnDefinition Width="0.8*" />
-                                    <ColumnDefinition Width="0.8*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="MetricMin" />
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="MetricAvg" />
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="MetricMax" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="METRIC" Style="{StaticResource MonoMutedText}" FontSize="10" />
-                                <TextBlock Grid.Column="1" Text="MIN" Style="{StaticResource MonoMutedText}" FontSize="10" HorizontalAlignment="Right" />
-                                <TextBlock Grid.Column="2" Text="AVG" Style="{StaticResource MonoMutedText}" FontSize="10" HorizontalAlignment="Right" />
-                                <TextBlock Grid.Column="3" Text="MAX" Style="{StaticResource MonoMutedText}" FontSize="10" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="1" Text="MIN" Style="{StaticResource MonoMutedText}" FontSize="10" HorizontalAlignment="Right" Margin="12,0,0,0" />
+                                <TextBlock Grid.Column="2" Text="AVG" Style="{StaticResource MonoMutedText}" FontSize="10" HorizontalAlignment="Right" Margin="14,0,0,0" />
+                                <TextBlock Grid.Column="3" Text="MAX" Style="{StaticResource MonoMutedText}" FontSize="10" HorizontalAlignment="Right" Margin="14,0,0,0" />
                             </Grid>
 
                             <ItemsControl ItemsSource="{Binding MetricSummaries}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="#1D1F25" BorderThickness="0,1,0,0" Padding="0,7">
+                                        <Border Style="{StaticResource RowDividerBorder}" Padding="0,7">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="1.2*" />
-                                                    <ColumnDefinition Width="0.8*" />
-                                                    <ColumnDefinition Width="0.8*" />
-                                                    <ColumnDefinition Width="0.8*" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" SharedSizeGroup="MetricMin" />
+                                                    <ColumnDefinition Width="Auto" SharedSizeGroup="MetricAvg" />
+                                                    <ColumnDefinition Width="Auto" SharedSizeGroup="MetricMax" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="0" Text="{Binding MetricName}" Style="{StaticResource MonoValueText}" />
-                                                <TextBlock Grid.Column="1" Style="{StaticResource MonoMutedText}" HorizontalAlignment="Right">
+                                                <TextBlock Grid.Column="0" Text="{Binding MetricName}" Style="{StaticResource MonoValueText}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1" Style="{StaticResource MonoMutedText}" HorizontalAlignment="Right" Margin="12,0,0,0">
                                                     <Run Text="{Binding Min, StringFormat={}{0:0.#}, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding Unit, Mode=OneWay}" />
                                                 </TextBlock>
-                                                <TextBlock Grid.Column="2" Style="{StaticResource MonoValueText}" HorizontalAlignment="Right">
+                                                <TextBlock Grid.Column="2" Style="{StaticResource MonoValueText}" HorizontalAlignment="Right" Margin="14,0,0,0">
                                                     <Run Text="{Binding Avg, StringFormat={}{0:0.#}, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding Unit, Mode=OneWay}" />
                                                 </TextBlock>
-                                                <TextBlock Grid.Column="3" Style="{StaticResource MonoValueText}" Foreground="{StaticResource AccentAlertBrush}" HorizontalAlignment="Right">
+                                                <TextBlock Grid.Column="3" Style="{StaticResource MonoValueText}" Foreground="{DynamicResource AccentAlertBrush}" HorizontalAlignment="Right" Margin="14,0,0,0">
                                                     <Run Text="{Binding Max, StringFormat={}{0:0.#}, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding Unit, Mode=OneWay}" />
                                                 </TextBlock>
                                             </Grid>
@@ -251,21 +298,22 @@
 
                     <Border Style="{StaticResource TelemetryCardBorder}">
                         <StackPanel>
-                            <TextBlock Text="Peak Consumption Periods (Click to Zoom &amp; Inspect)" Style="{StaticResource CardTitleText}" Margin="0,0,0,10" />
+                            <TextBlock Text="Peak Consumption Periods (Click to Zoom &amp; Inspect)"
+                                       Style="{StaticResource CardTitleText}" TextWrapping="Wrap" Margin="0,0,0,10" />
                             <ItemsControl ItemsSource="{Binding PeakPeriods}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Button Command="{Binding DataContext.FocusPeakPeriodCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
                                                 Cursor="Hand" Background="Transparent" BorderThickness="0" Padding="0" HorizontalContentAlignment="Stretch">
-                                            <Border BorderBrush="#1D1F25" BorderThickness="0,1,0,0" Padding="2,8">
+                                            <Border Style="{StaticResource RowDividerBorder}" Padding="2,8">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="*" />
                                                     </Grid.ColumnDefinitions>
-                                                    <Border Background="#262015" BorderBrush="#92400E" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="0,0,10,0">
-                                                        <TextBlock Text="{Binding WindowText}" Style="{StaticResource MonoMutedText}" FontSize="10.5" Foreground="{StaticResource AccentAlertBrush}" />
+                                                    <Border Background="{DynamicResource WarningSurfaceBgBrush}" BorderBrush="{DynamicResource WarningSurfaceBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="0,0,10,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding WindowText}" Style="{StaticResource MonoMutedText}" FontSize="10.5" Foreground="{DynamicResource AccentAlertBrush}" />
                                                     </Border>
                                                     <TextBlock Grid.Column="1" Text="{Binding SummaryText}" Style="{StaticResource MonoValueText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                                 </Grid>
@@ -276,21 +324,26 @@
                             </ItemsControl>
 
                             <!-- Culprit Processes during selected peak -->
-                            <Border Background="{StaticResource BgRecessedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1"
+                            <Border Background="{DynamicResource BgRecessedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1"
                                     CornerRadius="6" Padding="12,10" Margin="0,10,0,0"
                                     Visibility="{Binding HasPeakInspection, Converter={StaticResource BoolToVis}}">
                                 <StackPanel>
-                                    <TextBlock Text="{Binding PeakInspectionTitle}" Style="{StaticResource MonoValueText}" Foreground="{StaticResource AccentAlertBrush}" Margin="0,0,0,6" />
+                                    <TextBlock Text="{Binding PeakInspectionTitle}" Style="{StaticResource MonoValueText}"
+                                               Foreground="{DynamicResource AccentAlertBrush}" TextWrapping="Wrap" Margin="0,0,0,6" />
                                     <ItemsControl ItemsSource="{Binding SelectedPeakCulprits}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <Grid Margin="0,2">
-                                                    <TextBlock Style="{StaticResource MonoValueText}" FontSize="11.5">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Style="{StaticResource MonoValueText}" FontSize="11.5" TextTrimming="CharacterEllipsis">
                                                         <Run Text="{Binding ProcessName, Mode=OneWay}" />
-                                                        <Run Text=" (PID " Foreground="{StaticResource TextMutedBrush}" /><Run Text="{Binding Pid, Mode=OneWay}" Foreground="{StaticResource TextMutedBrush}" /><Run Text=")" Foreground="{StaticResource TextMutedBrush}" />
+                                                        <Run Text=" (PID " Foreground="{DynamicResource TextMutedBrush}" /><Run Text="{Binding Pid, Mode=OneWay}" Foreground="{DynamicResource TextMutedBrush}" /><Run Text=")" Foreground="{DynamicResource TextMutedBrush}" />
                                                     </TextBlock>
-                                                    <TextBlock Style="{StaticResource MonoMutedText}" HorizontalAlignment="Right">
-                                                        <Run Text="CPU " /><Run Text="{Binding CpuPercent, StringFormat={}{0:0.#}%, Mode=OneWay}" Foreground="{StaticResource AccentCpuBrush}" />
+                                                    <TextBlock Grid.Column="1" Style="{StaticResource MonoMutedText}" HorizontalAlignment="Right" Margin="10,0,0,0">
+                                                        <Run Text="CPU " /><Run Text="{Binding CpuPercent, StringFormat={}{0:0.#}%, Mode=OneWay}" Foreground="{DynamicResource AccentCpuBrush}" />
                                                         <Run Text=" · RAM " /><Run Text="{Binding RamMb, StringFormat={}{0:0} MB, Mode=OneWay}" />
                                                     </TextBlock>
                                                 </Grid>
@@ -304,10 +357,24 @@
                 </StackPanel>
 
                 <!-- Right: Unified System Event Feed -->
-                <Border Grid.Column="2" Style="{StaticResource TelemetryCardBorder}">
+                <Border x:Name="BottomRightCard" Grid.Row="0" Grid.Column="2" Style="{StaticResource TelemetryCardBorder}">
                     <StackPanel>
                         <Grid Margin="0,0,0,10">
-                            <TextBlock Text="System Event Timeline" Style="{StaticResource CardTitleText}" VerticalAlignment="Center" />
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="System Event Timeline" Style="{StaticResource CardTitleText}" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button Content="Clear Filter"
+                                        Command="{Binding ClearEventFilterCommand}"
+                                        Style="{StaticResource LinkActionButton}"
+                                        Visibility="{Binding HasEventFilter, Converter={StaticResource BoolToVis}}"
+                                        Margin="0,0,10,0" />
+                                <Button Content="Alerts →"
+                                        Command="{Binding OpenAlertsCommand}"
+                                        Style="{StaticResource LinkActionButton}" />
+                            </StackPanel>
                         </Grid>
 
                         <WrapPanel Margin="0,0,0,10">
@@ -323,7 +390,7 @@
                             <ItemsControl ItemsSource="{Binding FilteredEvents}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="#1D1F25" BorderThickness="0,1,0,0" Padding="0,8">
+                                        <Border Style="{StaticResource RowDividerBorder}" Padding="0,8">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" />
@@ -334,11 +401,15 @@
 
                                                 <StackPanel Grid.Column="1">
                                                     <Grid>
-                                                        <TextBlock Text="{Binding Title}" Style="{StaticResource MonoValueText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{Binding TimeText}" Style="{StaticResource MonoMutedText}" FontSize="10.5" HorizontalAlignment="Right" />
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="{Binding Title}" Style="{StaticResource MonoValueText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding TimeText}" Style="{StaticResource MonoMutedText}" FontSize="10.5" HorizontalAlignment="Right" Margin="10,0,0,0" />
                                                     </Grid>
                                                     <TextBlock Text="{Binding Detail}" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
-                                                               Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
                                                 </StackPanel>
                                             </Grid>
                                         </Border>
@@ -351,35 +422,40 @@
             </Grid>
 
             <!-- Smarter Statistical Resource Baselines & Anomaly Insights -->
-            <Grid Grid.Row="5" Margin="0,14,0,0">
+            <Grid x:Name="BaselinesSplitGrid" Grid.Row="5" Margin="0,14,0,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1*" MinWidth="320" />
-                    <ColumnDefinition Width="16" />
-                    <ColumnDefinition Width="1.2*" MinWidth="360" />
+                    <ColumnDefinition x:Name="BaselinesLeftColumn" Width="1*" />
+                    <ColumnDefinition x:Name="BaselinesSplitterColumn" Width="16" />
+                    <ColumnDefinition x:Name="BaselinesRightColumn" Width="1.2*" />
                 </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition x:Name="BaselinesRowSpacer" Height="0" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-                <GridSplitter Grid.Column="1" Style="{StaticResource VerticalSplitGrip}" />
+                <GridSplitter x:Name="BaselinesSplitter" Grid.Row="0" Grid.Column="1" Style="{StaticResource VerticalSplitGrip}" />
 
-                <Border Grid.Column="0" Style="{StaticResource TelemetryCardBorder}">
+                <Border x:Name="BaselinesLeftCard" Grid.Row="0" Grid.Column="0" Style="{StaticResource TelemetryCardBorder}">
                     <StackPanel>
                         <TextBlock Text="30-Day Statistical Baselines" Style="{StaticResource CardTitleText}" Margin="0,0,0,10" />
                         <ItemsControl ItemsSource="{Binding BaselineStats}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="#1D1F25" BorderThickness="0,1,0,0" Padding="0,8">
+                                    <Border Style="{StaticResource RowDividerBorder}" Padding="0,8">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="78" />
+                                                <ColumnDefinition Width="72" />
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding MetricName}" Style="{StaticResource MonoValueText}" FontWeight="SemiBold" />
-                                            <TextBlock Grid.Column="1" Style="{StaticResource MonoValueText}">
+                                            <TextBlock Grid.Column="0" Text="{Binding MetricName}" Style="{StaticResource MonoValueText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Style="{StaticResource MonoValueText}" TextWrapping="Wrap" Margin="6,0,10,0" VerticalAlignment="Center">
                                                 <Run Text="{Binding TodayText, Mode=OneWay}" />
-                                                <Run Text=" vs " Foreground="{StaticResource TextMutedBrush}" />
-                                                <Run Text="{Binding BaselineMeanText, Mode=OneWay}" Foreground="{StaticResource AccentRamBrush}" />
+                                                <Run Text=" vs " Foreground="{DynamicResource TextMutedBrush}" />
+                                                <Run Text="{Binding BaselineMeanText, Mode=OneWay}" Foreground="{DynamicResource AccentRamBrush}" />
                                             </TextBlock>
-                                            <TextBlock Grid.Column="2" Text="{Binding DistributionText}" Style="{StaticResource MonoMutedText}" FontSize="10.5" />
+                                            <TextBlock Grid.Column="2" Text="{Binding DistributionText}" Style="{StaticResource MonoMutedText}" FontSize="10.5" VerticalAlignment="Center" HorizontalAlignment="Right" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -402,7 +478,7 @@
                     </StackPanel>
                 </Border>
 
-                <controls:InsightsBannerCard Grid.Column="2"
+                <controls:InsightsBannerCard x:Name="BaselinesRightCard" Grid.Row="0" Grid.Column="2"
                                              HeaderTitle="Detected Patterns &amp; Anomalies"
                                              StatusSubtitle="{Binding InsightsStatusText}"
                                              InsightsSource="{Binding ResourceInsights}"
@@ -411,4 +487,3 @@
         </Grid>
     </ScrollViewer>
 </UserControl>
-
