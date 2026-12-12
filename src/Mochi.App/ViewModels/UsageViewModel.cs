@@ -23,46 +23,49 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
     private readonly IUsageRepository _usageRepository;
     private readonly IUsageTrackerService _trackerService;
     private readonly IProcessIconProvider? _iconProvider;
+    private readonly IThemeService? _themeService;
     private readonly SemaphoreSlim _refreshGate = new(1, 1);
 
     private bool _suppressIdleSave;
     private bool _suppressCustomAutoRefresh;
     private bool _suppressDetailCategorySave;
+    private IReadOnlyList<CategoryUsageSummary> _latestCategories = Array.Empty<CategoryUsageSummary>();
     private IReadOnlyList<AppUsageBreakdownItem> _latestTopApps = Array.Empty<AppUsageBreakdownItem>();
+    private IReadOnlyList<DormantAppEntry> _latestDormantApps = Array.Empty<DormantAppEntry>();
+    private string _detailCategoryName = nameof(AppCategoryOption.Other);
     private DateOnly _currentPeriodStart = DateOnly.FromDateTime(DateTime.Today);
     private DateOnly _currentPeriodEnd = DateOnly.FromDateTime(DateTime.Today);
     private string? _selectedProcessName;
 
-    private static readonly SolidColorBrush[] AppAccentBrushes =
-    [
-        new(Color.FromRgb(0x38, 0xBD, 0xF8)), // Cyan
-        new(Color.FromRgb(0xF9, 0x73, 0x16)), // Orange
-        new(Color.FromRgb(0xA3, 0xE6, 0x35)), // Lime
-        new(Color.FromRgb(0xA7, 0x8B, 0xFA)), // Violet
-        new(Color.FromRgb(0x64, 0x74, 0x8B)), // Slate
-        new(Color.FromRgb(0x47, 0x55, 0x69))
-    ];
+    private static Brush Freeze(Color c)
+    {
+        var b = new SolidColorBrush(c);
+        b.Freeze();
+        return b;
+    }
 
-    private static readonly SolidColorBrush[] BadgeBgBrushes =
-    [
-        new(Color.FromRgb(0x1E, 0x33, 0x45)),
-        new(Color.FromRgb(0x3B, 0x26, 0x18)),
-        new(Color.FromRgb(0x2A, 0x35, 0x1C)),
-        new(Color.FromRgb(0x2B, 0x23, 0x42)),
-        new(Color.FromRgb(0x25, 0x29, 0x32)),
-        new(Color.FromRgb(0x23, 0x25, 0x2B))
-    ];
-
-    private static readonly Dictionary<string, (SolidColorBrush Accent, SolidColorBrush Bg)> CategoryPalettes =
+    private static readonly Dictionary<string, (Brush Accent, Brush Bg)> DarkCategoryPalettes =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            [nameof(AppCategoryOption.Development)] = (new(Color.FromRgb(0x38, 0xBD, 0xF8)), new(Color.FromRgb(0x18, 0x2C, 0x3D))),
-            [nameof(AppCategoryOption.Browser)] = (new(Color.FromRgb(0xF9, 0x73, 0x16)), new(Color.FromRgb(0x38, 0x23, 0x16))),
-            [nameof(AppCategoryOption.Communication)] = (new(Color.FromRgb(0xA7, 0x8B, 0xFA)), new(Color.FromRgb(0x2B, 0x23, 0x42))),
-            [nameof(AppCategoryOption.Entertainment)] = (new(Color.FromRgb(0xFB, 0x71, 0x85)), new(Color.FromRgb(0x3B, 0x1D, 0x28))),
-            [nameof(AppCategoryOption.Productivity)] = (new(Color.FromRgb(0xA3, 0xE6, 0x35)), new(Color.FromRgb(0x24, 0x33, 0x18))),
-            [nameof(AppCategoryOption.System)] = (new(Color.FromRgb(0x94, 0xA3, 0xB8)), new(Color.FromRgb(0x22, 0x27, 0x31))),
-            [nameof(AppCategoryOption.Other)] = (new(Color.FromRgb(0x64, 0x74, 0x8B)), new(Color.FromRgb(0x1E, 0x22, 0x2A)))
+            [nameof(AppCategoryOption.Development)] = (Freeze(Color.FromRgb(0x38, 0xBD, 0xF8)), Freeze(Color.FromRgb(0x18, 0x2C, 0x3D))),
+            [nameof(AppCategoryOption.Browser)] = (Freeze(Color.FromRgb(0xF9, 0x73, 0x16)), Freeze(Color.FromRgb(0x38, 0x23, 0x16))),
+            [nameof(AppCategoryOption.Communication)] = (Freeze(Color.FromRgb(0xA7, 0x8B, 0xFA)), Freeze(Color.FromRgb(0x2B, 0x23, 0x42))),
+            [nameof(AppCategoryOption.Entertainment)] = (Freeze(Color.FromRgb(0xFB, 0x71, 0x85)), Freeze(Color.FromRgb(0x3B, 0x1D, 0x28))),
+            [nameof(AppCategoryOption.Productivity)] = (Freeze(Color.FromRgb(0xA3, 0xE6, 0x35)), Freeze(Color.FromRgb(0x24, 0x33, 0x18))),
+            [nameof(AppCategoryOption.System)] = (Freeze(Color.FromRgb(0x94, 0xA3, 0xB8)), Freeze(Color.FromRgb(0x22, 0x27, 0x31))),
+            [nameof(AppCategoryOption.Other)] = (Freeze(Color.FromRgb(0x64, 0x74, 0x8B)), Freeze(Color.FromRgb(0x1E, 0x22, 0x2A)))
+        };
+
+    private static readonly Dictionary<string, (Brush Accent, Brush Bg)> LightCategoryPalettes =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            [nameof(AppCategoryOption.Development)] = (Freeze(Color.FromRgb(0x02, 0x84, 0xC7)), Freeze(Color.FromRgb(0xE0, 0xF2, 0xFE))),
+            [nameof(AppCategoryOption.Browser)] = (Freeze(Color.FromRgb(0xEA, 0x58, 0x0C)), Freeze(Color.FromRgb(0xFF, 0xED, 0xD5))),
+            [nameof(AppCategoryOption.Communication)] = (Freeze(Color.FromRgb(0x7C, 0x3A, 0xED)), Freeze(Color.FromRgb(0xED, 0xE9, 0xFE))),
+            [nameof(AppCategoryOption.Entertainment)] = (Freeze(Color.FromRgb(0xE1, 0x1D, 0x48)), Freeze(Color.FromRgb(0xFF, 0xE4, 0xE6))),
+            [nameof(AppCategoryOption.Productivity)] = (Freeze(Color.FromRgb(0x4D, 0x7C, 0x0F)), Freeze(Color.FromRgb(0xEC, 0xFC, 0xCB))),
+            [nameof(AppCategoryOption.System)] = (Freeze(Color.FromRgb(0x47, 0x55, 0x69)), Freeze(Color.FromRgb(0xE2, 0xE8, 0xF0))),
+            [nameof(AppCategoryOption.Other)] = (Freeze(Color.FromRgb(0x64, 0x74, 0x8B)), Freeze(Color.FromRgb(0xEE, 0xF1, 0xF6)))
         };
 
     [ObservableProperty] private UsageTimeframe _selectedTimeframe = UsageTimeframe.Day;
@@ -104,8 +107,8 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
     [ObservableProperty] private ImageSource? _detailAppIcon;
     [ObservableProperty] private bool _hasDetailAppIcon;
     [ObservableProperty] private string _detailInitial = "?";
-    [ObservableProperty] private Brush _detailBadgeBackground = BadgeBgBrushes[0];
-    [ObservableProperty] private Brush _detailAccentBrush = AppAccentBrushes[0];
+    [ObservableProperty] private Brush _detailBadgeBackground = ThemePalette.Dark.ProcessBadgeBrushes[0];
+    [ObservableProperty] private Brush _detailAccentBrush = ThemePalette.Dark.CategoryAccentBrushes[0];
     [ObservableProperty] private string _selectedDetailCategory = nameof(AppCategoryOption.Other);
     [ObservableProperty] private string _detailTotalTimeText = "0m";
     [ObservableProperty] private string _detailSessionCountText = "0";
@@ -132,11 +135,16 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
     public UsageViewModel(
         IUsageRepository usageRepository,
         IUsageTrackerService trackerService,
-        IProcessIconProvider? iconProvider = null)
+        IProcessIconProvider? iconProvider = null,
+        IThemeService? themeService = null)
     {
         _usageRepository = usageRepository;
         _trackerService = trackerService;
         _iconProvider = iconProvider;
+        _themeService = themeService;
+
+        DetailBadgeBackground = CurrentPalette.ProcessBadgeBrushes[0];
+        DetailAccentBrush = CurrentPalette.CategoryAccentBrushes[0];
 
         _suppressIdleSave = true;
         SelectedIdleMinutes = Math.Max(1, _trackerService.IdleThresholdSeconds / 60);
@@ -155,9 +163,18 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
         AppTrendXAxes = BuildTrendXAxes();
         AppTrendYAxes = BuildMinutesYAxes();
 
+        ApplyThemeToCharts(CurrentPalette);
+
+        if (_themeService is not null)
+            _themeService.ThemeChanged += OnThemeChanged;
+
         _trackerService.UsageUpdated += OnUsageUpdated;
         _ = RefreshAsync();
     }
+
+    private ThemePalette CurrentPalette => _themeService?.CurrentPalette ?? ThemePalette.Dark;
+
+    public bool IsDarkTheme => _themeService?.IsDarkTheme ?? true;
 
     public int[] IdleMinuteOptions { get; } = [2, 5, 10, 15];
     public int[] DormantDayOptions { get; } = [7, 14, 30];
@@ -561,9 +578,11 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
             _ => "Most used apps"
         };
 
+        _latestCategories = overview.Categories;
         RebuildCategories(overview.Categories);
         _latestTopApps = data.TopApps;
         RebuildFilteredTopApps();
+        _latestDormantApps = overview.DormantApps;
         RebuildDormantApps(overview.DormantApps);
     }
 
@@ -572,7 +591,7 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
         Categories.Clear();
         foreach (var cat in summaries)
         {
-            (SolidColorBrush accent, SolidColorBrush bg) = GetCategoryPalette(cat.CategoryName);
+            (Brush accent, Brush bg) = GetCategoryPalette(cat.CategoryName);
             string deltaText;
             bool deltaPos = true;
             if (cat.PreviousPeriodSeconds is int prevSec)
@@ -615,13 +634,17 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
             ? _latestTopApps
             : _latestTopApps.Where(a => string.Equals(a.CategoryName, SelectedCategoryFilter, StringComparison.OrdinalIgnoreCase));
 
+        Brush[] accents = CurrentPalette.CategoryAccentBrushes;
+        Brush[] badges = CurrentPalette.ProcessBadgeBrushes;
+        int paletteCount = Math.Min(accents.Length, badges.Length);
+
         int idx = 0;
         foreach (var app in source)
         {
-            int colorIdx = Math.Min(idx++, AppAccentBrushes.Length - 1);
+            int colorIdx = Math.Min(idx++, paletteCount - 1);
             string displayName = string.IsNullOrWhiteSpace(app.DisplayName) ? app.ProcessName : app.DisplayName;
             string initial = string.IsNullOrEmpty(displayName) ? "?" : char.ToUpperInvariant(displayName[0]).ToString();
-            (SolidColorBrush catAccent, SolidColorBrush catBg) = GetCategoryPalette(app.CategoryName);
+            (Brush catAccent, Brush catBg) = GetCategoryPalette(app.CategoryName);
 
             ImageSource? cachedIcon = null;
             if (_iconProvider is not null && !string.IsNullOrWhiteSpace(app.ExecutablePath))
@@ -633,8 +656,8 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
                 ExecutablePath: app.ExecutablePath,
                 CategoryName: app.CategoryName,
                 Initial: initial,
-                BadgeBackground: BadgeBgBrushes[colorIdx],
-                AccentBrush: AppAccentBrushes[colorIdx],
+                BadgeBackground: badges[colorIdx],
+                AccentBrush: accents[colorIdx],
                 CategoryAccentBrush: catAccent,
                 CategoryBadgeBg: catBg,
                 DurationText: FormatShortDuration(app.TotalSeconds),
@@ -654,7 +677,7 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
         DormantApps.Clear();
         foreach (var d in entries)
         {
-            (SolidColorBrush catAccent, SolidColorBrush catBg) = GetCategoryPalette(d.CategoryName);
+            (Brush catAccent, Brush catBg) = GetCategoryPalette(d.CategoryName);
             string initial = string.IsNullOrEmpty(d.DisplayName) ? "?" : char.ToUpperInvariant(d.DisplayName[0]).ToString();
 
             ImageSource? cachedIcon = null;
@@ -689,7 +712,8 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
             : detail.DisplayName;
         DetailExecutablePath = detail.ExecutablePath ?? fallbackExePath ?? string.Empty;
 
-        (SolidColorBrush accent, SolidColorBrush bg) = GetCategoryPalette(detail.CategoryName);
+        _detailCategoryName = detail.CategoryName;
+        (Brush accent, Brush bg) = GetCategoryPalette(detail.CategoryName);
         DetailAccentBrush = accent;
         DetailBadgeBackground = bg;
         DetailInitial = string.IsNullOrEmpty(DetailDisplayName)
@@ -785,11 +809,12 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
             row.AppIcon = icon;
     }
 
-    private static (SolidColorBrush Accent, SolidColorBrush Bg) GetCategoryPalette(string categoryName)
+    private (Brush Accent, Brush Bg) GetCategoryPalette(string categoryName)
     {
-        return CategoryPalettes.TryGetValue(categoryName, out var pair)
+        var map = CurrentPalette.IsDark ? DarkCategoryPalettes : LightCategoryPalettes;
+        return map.TryGetValue(categoryName, out var pair)
             ? pair
-            : CategoryPalettes[nameof(AppCategoryOption.Other)];
+            : map[nameof(AppCategoryOption.Other)];
     }
 
     private ISeries[] BuildChartSeries() =>
@@ -798,12 +823,12 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
         {
             Values = _chartBars,
             Mapping = (bar, idx) => new(idx, bar.TotalHours),
-            Fill = new SolidColorPaint(SKColor.Parse("#363732")),
+            Fill = new SolidColorPaint(ThemePalette.ToSkColor(CurrentPalette.NeutralBarColor)),
             MaxBarWidth = 34,
             Rx = 4,
             Ry = 4,
             AnimationsSpeed = TimeSpan.Zero,
-            DataLabelsPaint = new SolidColorPaint(SKColor.Parse("#9CA3AF")),
+            DataLabelsPaint = new SolidColorPaint(ThemePalette.ToSkColor(CurrentPalette.TextSecondaryColor)),
             DataLabelsPosition = LiveChartsCore.Measure.DataLabelsPosition.Top,
             DataLabelsSize = 11,
             DataLabelsFormatter = point => point.Model is { TotalHours: > 0 } m ? $"{m.TotalHours:0.0}" : string.Empty
@@ -812,9 +837,10 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
             if (point.Visual is null || point.Model is null)
                 return;
 
+            ThemePalette p = CurrentPalette;
             point.Visual.Fill = point.Model.IsToday
-                ? new SolidColorPaint(SKColor.Parse("#F97316"))
-                : new SolidColorPaint(SKColor.Parse("#363732"));
+                ? new SolidColorPaint(ThemePalette.ToSkColor(p.AccentCpuColor))
+                : new SolidColorPaint(ThemePalette.ToSkColor(p.NeutralBarColor));
         })
     ];
 
@@ -824,7 +850,7 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
         {
             Values = _detailHourlyBars,
             Mapping = (b, idx) => new(idx, b.TotalMinutes),
-            Fill = new SolidColorPaint(SKColor.Parse("#38BDF8")),
+            Fill = new SolidColorPaint(ThemePalette.ToSkColor(CurrentPalette.AccentRamColor)),
             MaxBarWidth = 14,
             Rx = 2,
             Ry = 2,
@@ -838,7 +864,7 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
         {
             Values = _detailTrendPoints,
             Mapping = (p, idx) => new(idx, p.TotalMinutes),
-            Fill = new SolidColorPaint(SKColor.Parse("#A3E635")),
+            Fill = new SolidColorPaint(ThemePalette.ToSkColor(CurrentPalette.AccentDiskColor)),
             MaxBarWidth = 22,
             Rx = 3,
             Ry = 3,
@@ -846,32 +872,32 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
         }
     ];
 
-    private static Axis[] BuildXAxes() =>
+    private Axis[] BuildXAxes() =>
     [
         new Axis
         {
-            LabelsPaint = new SolidColorPaint(SKColor.Parse("#6B7280")) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") },
+            LabelsPaint = new SolidColorPaint(ThemePalette.ToSkColor(CurrentPalette.ChartLabelColor)) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") },
             TextSize = 11,
             SeparatorsPaint = null
         }
     ];
 
-    private static Axis[] BuildHourlyXAxes() =>
+    private Axis[] BuildHourlyXAxes() =>
     [
         new Axis
         {
-            LabelsPaint = new SolidColorPaint(SKColor.Parse("#6B7280")) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") },
+            LabelsPaint = new SolidColorPaint(ThemePalette.ToSkColor(CurrentPalette.ChartLabelColor)) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") },
             TextSize = 9.5f,
             MinStep = 3,
             SeparatorsPaint = null
         }
     ];
 
-    private static Axis[] BuildTrendXAxes() =>
+    private Axis[] BuildTrendXAxes() =>
     [
         new Axis
         {
-            LabelsPaint = new SolidColorPaint(SKColor.Parse("#6B7280")) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") },
+            LabelsPaint = new SolidColorPaint(ThemePalette.ToSkColor(CurrentPalette.ChartLabelColor)) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") },
             TextSize = 10,
             SeparatorsPaint = null
         }
@@ -887,17 +913,84 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
         }
     ];
 
-    private static Axis[] BuildMinutesYAxes() =>
+    private Axis[] BuildMinutesYAxes() =>
     [
         new Axis
         {
             MinLimit = 0,
-            LabelsPaint = new SolidColorPaint(SKColor.Parse("#6B7280")) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") },
+            LabelsPaint = new SolidColorPaint(ThemePalette.ToSkColor(CurrentPalette.ChartLabelColor)) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") },
             TextSize = 10,
             Labeler = val => $"{val:0}m",
-            SeparatorsPaint = new SolidColorPaint(SKColor.Parse("#1F232A")) { StrokeThickness = 1 }
+            SeparatorsPaint = new SolidColorPaint(ThemePalette.ToSkColor(CurrentPalette.ChartGridColor)) { StrokeThickness = 1 }
         }
     ];
+
+    private void OnThemeChanged(object? sender, ThemePalette palette)
+    {
+        if (Application.Current?.Dispatcher is { } d && !d.CheckAccess())
+        {
+            _ = d.InvokeAsync(() => ApplyThemeUpdate(palette));
+            return;
+        }
+
+        ApplyThemeUpdate(palette);
+    }
+
+    private void ApplyThemeUpdate(ThemePalette palette)
+    {
+        OnPropertyChanged(nameof(IsDarkTheme));
+        ApplyThemeToCharts(palette);
+        RebuildCategories(_latestCategories);
+        RebuildFilteredTopApps();
+        RebuildDormantApps(_latestDormantApps);
+
+        if (IsDetailOpen)
+        {
+            (Brush accent, Brush bg) = GetCategoryPalette(_detailCategoryName);
+            DetailAccentBrush = accent;
+            DetailBadgeBackground = bg;
+        }
+    }
+
+    private void ApplyThemeToCharts(ThemePalette p)
+    {
+        SKTypeface mono = SKTypeface.FromFamilyName("Cascadia Mono");
+        SKColor labelSk = ThemePalette.ToSkColor(p.ChartLabelColor);
+        SKColor gridSk = ThemePalette.ToSkColor(p.ChartGridColor);
+
+        if (Series.Length > 0 && Series[0] is ColumnSeries<DailyUsageBar> mainBars)
+        {
+            mainBars.Fill = new SolidColorPaint(ThemePalette.ToSkColor(p.NeutralBarColor));
+            mainBars.DataLabelsPaint = new SolidColorPaint(ThemePalette.ToSkColor(p.TextSecondaryColor));
+            if (_chartBars.Count > 0)
+            {
+                DailyUsageBar[] snap = _chartBars.ToArray();
+                _chartBars.Clear();
+                foreach (DailyUsageBar bar in snap)
+                    _chartBars.Add(bar);
+            }
+        }
+
+        _avgSection.Stroke = new SolidColorPaint(ThemePalette.ToSkColor(p.TextMutedColor), 1.2f)
+        {
+            PathEffect = new DashEffect([4, 4])
+        };
+
+        if (HourlySeries.Length > 0 && HourlySeries[0] is ColumnSeries<HourlyAppUsageBucket> hrBars)
+            hrBars.Fill = new SolidColorPaint(ThemePalette.ToSkColor(p.AccentRamColor));
+
+        if (AppTrendSeries.Length > 0 && AppTrendSeries[0] is ColumnSeries<AppUsageTrendPoint> trBars)
+            trBars.Fill = new SolidColorPaint(ThemePalette.ToSkColor(p.AccentDiskColor));
+
+        foreach (Axis ax in XAxes.Concat(HourlyXAxes).Concat(AppTrendXAxes))
+            ax.LabelsPaint = new SolidColorPaint(labelSk) { SKTypeface = mono };
+
+        foreach (Axis ax in HourlyYAxes.Concat(AppTrendYAxes))
+        {
+            ax.LabelsPaint = new SolidColorPaint(labelSk) { SKTypeface = mono };
+            ax.SeparatorsPaint = new SolidColorPaint(gridSk) { StrokeThickness = 1 };
+        }
+    }
 
     private static string FormatShortDuration(int totalSeconds)
     {
@@ -913,6 +1006,8 @@ public sealed partial class UsageViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        if (_themeService is not null)
+            _themeService.ThemeChanged -= OnThemeChanged;
         _trackerService.UsageUpdated -= OnUsageUpdated;
         _refreshGate.Dispose();
     }

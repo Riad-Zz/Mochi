@@ -10,27 +10,53 @@ using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
 using Microsoft.Win32;
 using SkiaSharp;
+using Mochi.App.Services;
 using Mochi.Core.Interfaces;
 using Mochi.Core.Models;
 
 namespace Mochi.App.ViewModels;
 
-public sealed partial class StorageAnalyzerViewModel : ObservableObject
+public sealed partial class StorageAnalyzerViewModel : ObservableObject, IDisposable
 {
     private readonly IStorageAnalyzerService _storageService;
+    private readonly IThemeService? _themeService;
     private CancellationTokenSource? _scanCts;
     private StorageScanResult? _lastResult;
     private IReadOnlyList<StorageFileStat> _filteredFiles = Array.Empty<StorageFileStat>();
 
-    private static readonly Dictionary<StorageFileCategory, (string Hex, Brush Brush)> CategoryPalette = new()
+    private static Brush Freeze(Color c)
     {
-        [StorageFileCategory.Media] = ("#F97316", new SolidColorBrush(Color.FromRgb(0xF9, 0x73, 0x16))),
-        [StorageFileCategory.Archives] = ("#F59E0B", new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B))),
-        [StorageFileCategory.CodeAndDev] = ("#38BDF8", new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8))),
-        [StorageFileCategory.Documents] = ("#A3E635", new SolidColorBrush(Color.FromRgb(0xA3, 0xE6, 0x35))),
-        [StorageFileCategory.Installers] = ("#A78BFA", new SolidColorBrush(Color.FromRgb(0xA7, 0x8B, 0xFA))),
-        [StorageFileCategory.LogsAndTemp] = ("#FB7185", new SolidColorBrush(Color.FromRgb(0xFB, 0x71, 0x85))),
-        [StorageFileCategory.Other] = ("#64748B", new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B)))
+        var b = new SolidColorBrush(c);
+        b.Freeze();
+        return b;
+    }
+
+    private static (Color Color, Brush Brush) Entry(byte r, byte g, byte b)
+    {
+        Color c = Color.FromRgb(r, g, b);
+        return (c, Freeze(c));
+    }
+
+    private static readonly Dictionary<StorageFileCategory, (Color Color, Brush Brush)> DarkCategoryPalette = new()
+    {
+        [StorageFileCategory.Media] = Entry(0xF9, 0x73, 0x16),
+        [StorageFileCategory.Archives] = Entry(0xF5, 0x9E, 0x0B),
+        [StorageFileCategory.CodeAndDev] = Entry(0x38, 0xBD, 0xF8),
+        [StorageFileCategory.Documents] = Entry(0xA3, 0xE6, 0x35),
+        [StorageFileCategory.Installers] = Entry(0xA7, 0x8B, 0xFA),
+        [StorageFileCategory.LogsAndTemp] = Entry(0xFB, 0x71, 0x85),
+        [StorageFileCategory.Other] = Entry(0x64, 0x74, 0x8B)
+    };
+
+    private static readonly Dictionary<StorageFileCategory, (Color Color, Brush Brush)> LightCategoryPalette = new()
+    {
+        [StorageFileCategory.Media] = Entry(0xEA, 0x58, 0x0C),
+        [StorageFileCategory.Archives] = Entry(0xD9, 0x77, 0x06),
+        [StorageFileCategory.CodeAndDev] = Entry(0x02, 0x84, 0xC7),
+        [StorageFileCategory.Documents] = Entry(0x4D, 0x7C, 0x0F),
+        [StorageFileCategory.Installers] = Entry(0x7C, 0x3A, 0xED),
+        [StorageFileCategory.LogsAndTemp] = Entry(0xE1, 0x1D, 0x48),
+        [StorageFileCategory.Other] = Entry(0x47, 0x55, 0x69)
     };
 
     [ObservableProperty] private string _targetPath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -63,9 +89,13 @@ public sealed partial class StorageAnalyzerViewModel : ObservableObject
     [ObservableProperty] private string _recycleConfirmPath = string.Empty;
     [ObservableProperty] private string _recycleConfirmSizeText = string.Empty;
 
-    public StorageAnalyzerViewModel(IStorageAnalyzerService storageService)
+    public StorageAnalyzerViewModel(IStorageAnalyzerService storageService, IThemeService? themeService = null)
     {
         _storageService = storageService;
+        _themeService = themeService;
+
+        if (_themeService is not null)
+            _themeService.ThemeChanged += OnThemeChanged;
 
         foreach (string drive in _storageService.GetAvailableDrives())
             AvailableDrives.Add(drive);
@@ -74,6 +104,42 @@ public sealed partial class StorageAnalyzerViewModel : ObservableObject
             SelectedDrive = AvailableDrives[0];
 
         CategoryFilterOptions = ["All", "Media", "Archives", "Code & Dev", "Documents", "Installers & ISOs", "Logs & Temp", "Other"];
+    }
+
+    private ThemePalette CurrentPalette => _themeService?.CurrentPalette ?? ThemePalette.Dark;
+
+    private (Color Color, Brush Brush) GetCategoryPalette(StorageFileCategory category)
+    {
+        var map = CurrentPalette.IsDark ? DarkCategoryPalette : LightCategoryPalette;
+        return map.TryGetValue(category, out var entry) ? entry : map[StorageFileCategory.Other];
+    }
+
+    public void Dispose()
+    {
+        if (_themeService is not null)
+            _themeService.ThemeChanged -= OnThemeChanged;
+        _scanCts?.Cancel();
+        _scanCts?.Dispose();
+    }
+
+    private void OnThemeChanged(object? sender, ThemePalette palette)
+    {
+        if (Application.Current?.Dispatcher is { } d && !d.CheckAccess())
+        {
+            _ = d.InvokeAsync(ApplyThemeToResults);
+            return;
+        }
+
+        ApplyThemeToResults();
+    }
+
+    private void ApplyThemeToResults()
+    {
+        if (_lastResult is null)
+            return;
+
+        RebuildThemedSummary(_lastResult);
+        ApplyCurrentFilePage();
     }
 
     public ObservableCollection<string> AvailableDrives { get; } = new();
@@ -374,12 +440,20 @@ public sealed partial class StorageAnalyzerViewModel : ObservableObject
             ? $"Partial results (cancelled) · {FormatBytes(result.TotalBytes)} scanned"
             : $"Completed scan of {result.RootPath} in {result.Elapsed.TotalSeconds:0.0}s";
 
+        RebuildThemedSummary(result);
+
+        CurrentFilePage = 1;
+        RebuildFilteredFiles();
+    }
+
+    private void RebuildThemedSummary(StorageScanResult result)
+    {
         LargestFolders.Clear();
         foreach (var f in result.LargestFolders)
         {
-            Brush meterBrush = f.SharePercent >= 35 ? CategoryPalette[StorageFileCategory.Media].Brush
-                : f.SharePercent >= 15 ? CategoryPalette[StorageFileCategory.CodeAndDev].Brush
-                : CategoryPalette[StorageFileCategory.Documents].Brush;
+            Brush meterBrush = f.SharePercent >= 35 ? GetCategoryPalette(StorageFileCategory.Media).Brush
+                : f.SharePercent >= 15 ? GetCategoryPalette(StorageFileCategory.CodeAndDev).Brush
+                : GetCategoryPalette(StorageFileCategory.Documents).Brush;
 
             LargestFolders.Add(new StorageFolderRowViewModel(
                 f.FullPath,
@@ -395,9 +469,7 @@ public sealed partial class StorageAnalyzerViewModel : ObservableObject
         FileTypeSeries.Clear();
         foreach (var ft in result.FileTypes)
         {
-            (string hex, Brush brush) = CategoryPalette.TryGetValue(ft.Category, out var p)
-                ? p
-                : CategoryPalette[StorageFileCategory.Other];
+            (Color color, Brush brush) = GetCategoryPalette(ft.Category);
 
             FileTypes.Add(new FileTypeRowViewModel(
                 ft.DisplayName,
@@ -412,16 +484,13 @@ public sealed partial class StorageAnalyzerViewModel : ObservableObject
                 {
                     Name = ft.DisplayName,
                     Values = [(double)ft.SizeBytes],
-                    Fill = new SolidColorPaint(SKColor.Parse(hex)),
+                    Fill = new SolidColorPaint(ThemePalette.ToSkColor(color)),
                     InnerRadius = 38,
                     AnimationsSpeed = TimeSpan.Zero,
                     DataLabelsSize = 0
                 });
             }
         }
-
-        CurrentFilePage = 1;
-        RebuildFilteredFiles();
     }
 
     private void RebuildFilteredFiles()
@@ -497,9 +566,7 @@ public sealed partial class StorageAnalyzerViewModel : ObservableObject
         for (int i = 0; i < count; i++)
         {
             var file = _filteredFiles[skip + i];
-            Brush catBrush = CategoryPalette.TryGetValue(file.Category, out var p)
-                ? p.Brush
-                : CategoryPalette[StorageFileCategory.Other].Brush;
+            Brush catBrush = GetCategoryPalette(file.Category).Brush;
 
             LargestFiles.Add(new StorageFileRowViewModel(
                 file.FullPath,
