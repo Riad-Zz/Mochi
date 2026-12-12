@@ -12,7 +12,7 @@
         Topmost="True"
         Deactivated="OnPopupDeactivated">
 
-    <Border Background="#141518" BorderBrush="#2C3038" BorderThickness="1" CornerRadius="10" Padding="16,14">
+    <Border Background="{DynamicResource BgCardBrush}" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" CornerRadius="10" Padding="16,14">
         <StackPanel>
             <!-- Top Header -->
             <Grid Margin="0,0,0,12">
@@ -20,32 +20,31 @@
                     <Image Source="pack://application:,,,/Assets/mochi-icon.png" Width="18" Height="18"
                            RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,8,0" />
                     <TextBlock Text="Mochi" FontFamily="{StaticResource UiFontFamily}" FontSize="13.5"
-                               FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                               FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                 </StackPanel>
 
-                <Border CornerRadius="4" Padding="7,2" Background="#1A2618" HorizontalAlignment="Right">
+                <Border Style="{StaticResource SuccessBannerBorder}" CornerRadius="4" Padding="7,2" HorizontalAlignment="Right">
                     <TextBlock Text="{Binding StatusLabel}" Style="{StaticResource MonoValueText}" FontSize="10.5"
-                               Foreground="{StaticResource AccentDiskBrush}" />
+                               Foreground="{DynamicResource AccentSuccessBrush}" />
                 </Border>
             </Grid>
 
             <!-- Live Stats Grid -->
-            <Border Background="{StaticResource BgRecessedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
-                    BorderThickness="1" CornerRadius="7" Padding="12,10" Margin="0,0,0,10">
+            <Border Style="{StaticResource RecessedWellBorder}" CornerRadius="7" Padding="12,10" Margin="0,0,0,10">
                 <StackPanel>
                     <Grid Margin="0,0,0,4">
                         <TextBlock Text="CPU" Style="{StaticResource MonoMutedText}" FontSize="11" />
-                        <TextBlock Text="{Binding CpuText}" Style="{StaticResource MonoValueText}" Foreground="{StaticResource AccentCpuBrush}" HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding CpuText}" Style="{StaticResource MonoValueText}" Foreground="{DynamicResource AccentCpuBrush}" HorizontalAlignment="Right" />
                     </Grid>
                     <controls:SegmentedMeter Height="6" SegmentCount="32" Value="{Binding CpuPercent}" Maximum="100"
-                                             ActiveBrush="{StaticResource AccentCpuBrush}" InactiveBrush="{StaticResource MeterInactiveBrush}" Margin="0,0,0,8" />
+                                             ActiveBrush="{DynamicResource AccentCpuBrush}" InactiveBrush="{DynamicResource MeterInactiveBrush}" Margin="0,0,0,8" />
 
                     <Grid Margin="0,0,0,4">
                         <TextBlock Text="RAM" Style="{StaticResource MonoMutedText}" FontSize="11" />
-                        <TextBlock Text="{Binding RamText}" Style="{StaticResource MonoValueText}" Foreground="{StaticResource AccentRamBrush}" HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding RamText}" Style="{StaticResource MonoValueText}" Foreground="{DynamicResource AccentRamBrush}" HorizontalAlignment="Right" />
                     </Grid>
                     <controls:SegmentedMeter Height="6" SegmentCount="32" Value="{Binding RamPercent}" Maximum="100"
-                                             ActiveBrush="{StaticResource AccentRamBrush}" InactiveBrush="{StaticResource MeterInactiveBrush}" Margin="0,0,0,8" />
+                                             ActiveBrush="{DynamicResource AccentRamBrush}" InactiveBrush="{DynamicResource MeterInactiveBrush}" Margin="0,0,0,8" />
 
                     <Grid Margin="0,0,0,5">
                         <TextBlock Text="DISK" Style="{StaticResource MonoMutedText}" FontSize="11" />
@@ -58,22 +57,22 @@
                     <Grid Margin="0,0,0,5">
                         <TextBlock Text="NETWORK" Style="{StaticResource MonoMutedText}" FontSize="11" />
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <TextBlock Text="{Binding NetDownText}" Style="{StaticResource MonoValueText}" Foreground="{StaticResource AccentRamBrush}" Margin="0,0,10,0" />
-                            <TextBlock Text="{Binding NetUpText}" Style="{StaticResource MonoValueText}" Foreground="{StaticResource AccentCpuBrush}" />
+                            <TextBlock Text="{Binding NetDownText}" Style="{StaticResource MonoValueText}" Foreground="{DynamicResource AccentRamBrush}" Margin="0,0,10,0" />
+                            <TextBlock Text="{Binding NetUpText}" Style="{StaticResource MonoValueText}" Foreground="{DynamicResource AccentCpuBrush}" />
                         </StackPanel>
                     </Grid>
                     <Grid Visibility="{Binding HasBattery, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="BATTERY" Style="{StaticResource MonoMutedText}" FontSize="11" />
-                        <TextBlock Text="{Binding BatteryText}" Style="{StaticResource MonoValueText}" Foreground="{StaticResource AccentDiskBrush}" HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding BatteryText}" Style="{StaticResource MonoValueText}" Foreground="{DynamicResource AccentDiskBrush}" HorizontalAlignment="Right" />
                     </Grid>
                 </StackPanel>
             </Border>
 
             <!-- Active Alerts -->
-            <Border Background="#1B160D" BorderBrush="#92400E" BorderThickness="1" CornerRadius="7" Padding="10,8" Margin="0,0,0,10"
+            <Border Style="{StaticResource WarningBannerBorder}" CornerRadius="7" Padding="10,8" Margin="0,0,0,10"
                     Visibility="{Binding HasActiveAlerts, Converter={StaticResource BoolToVis}}">
                 <StackPanel>
-                    <TextBlock Text="ACTIVE ALERTS" Style="{StaticResource MonoMutedText}" FontSize="10" Foreground="{StaticResource AccentAlertBrush}" Margin="0,0,0,4" />
+                    <TextBlock Text="ACTIVE ALERTS" Style="{StaticResource MonoMutedText}" FontSize="10" Foreground="{DynamicResource AccentAlertBrush}" Margin="0,0,0,4" />
                     <ItemsControl ItemsSource="{Binding ActiveAlerts}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -82,7 +81,7 @@
                                     <Button Command="{Binding DataContext.InspectAlertCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                             CommandParameter="{Binding}" HorizontalAlignment="Right" Cursor="Hand"
                                             Background="Transparent" BorderThickness="0" Padding="4,0">
-                                        <TextBlock Text="Inspect →" FontFamily="{StaticResource UiFontFamily}" FontSize="11" Foreground="{StaticResource AccentAlertBrush}" />
+                                        <TextBlock Text="Inspect →" FontFamily="{StaticResource UiFontFamily}" FontSize="11" Foreground="{DynamicResource AccentAlertBrush}" />
                                     </Button>
                                 </Grid>
                             </DataTemplate>
@@ -92,17 +91,11 @@
             </Border>
 
             <!-- Click-Through Quick Safety Escape -->
-            <Button Command="{Binding DisableClickThroughCommand}" Cursor="Hand" Margin="0,0,0,8"
-                    Visibility="{Binding IsMiniClickThrough, Converter={StaticResource BoolToVis}}">
-                <Button.Template>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="#26181A" BorderBrush="#7F1D1D" BorderThickness="1" CornerRadius="6" Padding="10,7">
-                            <TextBlock Text="Disable Mini Monitor Click-Through" FontFamily="{StaticResource UiFontFamily}"
-                                       FontSize="12" Foreground="{StaticResource AccentDangerBrush}" HorizontalAlignment="Center" />
-                        </Border>
-                    </ControlTemplate>
-                </Button.Template>
-            </Button>
+            <Button Content="Disable Mini Monitor Click-Through"
+                    Command="{Binding DisableClickThroughCommand}"
+                    Style="{StaticResource DangerActionButton}"
+                    Padding="10,7" Margin="0,0,0,8"
+                    Visibility="{Binding IsMiniClickThrough, Converter={StaticResource BoolToVis}}" />
 
             <!-- Quick Actions -->
             <Grid Margin="0,0,0,8">
@@ -112,35 +105,24 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Button Grid.Column="0" Command="{Binding OpenDashboardCommand}" Cursor="Hand">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border Background="{StaticResource AccentCpuBrush}" CornerRadius="6" Padding="10,8">
-                                <TextBlock Text="Open Dashboard" FontFamily="{StaticResource UiFontFamily}" FontSize="12" FontWeight="SemiBold" Foreground="#0B0C0E" HorizontalAlignment="Center" />
-                            </Border>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
+                <Button Grid.Column="0" Content="Open Overview"
+                        Command="{Binding OpenDashboardCommand}"
+                        Style="{StaticResource PrimaryActionButton}" Padding="10,8" />
 
-                <Button Grid.Column="2" Command="{Binding ToggleMiniMonitorCommand}" Cursor="Hand">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,8">
-                                <TextBlock FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Text" Value="Show Mini Monitor" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsMiniMonitorOpen}" Value="True">
-                                                    <Setter Property="Text" Value="Hide Mini Monitor" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </Border>
-                        </ControlTemplate>
-                    </Button.Template>
+                <Button Grid.Column="2" Command="{Binding ToggleMiniMonitorCommand}"
+                        Style="{StaticResource SecondaryActionButton}" Padding="10,8">
+                    <TextBlock FontFamily="{StaticResource UiFontFamily}" FontSize="12" HorizontalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="Show Mini Monitor" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsMiniMonitorOpen}" Value="True">
+                                        <Setter Property="Text" Value="Hide Mini Monitor" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </Button>
             </Grid>
 
@@ -151,24 +133,14 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Button Grid.Column="0" Command="{Binding TogglePauseCommand}" Cursor="Hand">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="8,7">
-                                <TextBlock Text="{Binding PauseButtonText}" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5" Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" />
-                            </Border>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
+                <Button Grid.Column="0" Content="{Binding PauseButtonText}"
+                        Command="{Binding TogglePauseCommand}"
+                        Style="{StaticResource SecondaryActionButton}" FontSize="11.5" Padding="8,7" />
 
-                <Button Grid.Column="2" Command="{Binding CycleTrayIconModeCommand}" Cursor="Hand">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="8,7">
-                                <TextBlock Text="{Binding TrayIconModeLabel}" Style="{StaticResource MonoValueText}" FontSize="11" HorizontalAlignment="Center" />
-                            </Border>
-                        </ControlTemplate>
-                    </Button.Template>
+                <Button Grid.Column="2"
+                        Command="{Binding CycleTrayIconModeCommand}"
+                        Style="{StaticResource SecondaryActionButton}" Padding="8,7">
+                    <TextBlock Text="{Binding TrayIconModeLabel}" Style="{StaticResource MonoValueText}" FontSize="11" HorizontalAlignment="Center" />
                 </Button>
             </Grid>
 
@@ -179,25 +151,13 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Button Grid.Column="0" Command="{Binding OpenSettingsCommand}" Cursor="Hand">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border Background="Transparent" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="8,6">
-                                <TextBlock Text="Settings &amp; Utilities" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
-                            </Border>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
+                <Button Grid.Column="0" Content="Settings"
+                        Command="{Binding OpenSettingsCommand}"
+                        Style="{StaticResource SecondaryActionButton}" FontSize="11.5" Padding="8,6" />
 
-                <Button Grid.Column="2" Command="{Binding ExitApplicationCommand}" Cursor="Hand">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border Background="Transparent" BorderBrush="#7F1D1D" BorderThickness="1" CornerRadius="6" Padding="8,6">
-                                <TextBlock Text="Exit Mochi" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5" Foreground="{StaticResource AccentDangerBrush}" HorizontalAlignment="Center" />
-                            </Border>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
+                <Button Grid.Column="2" Content="Exit Mochi"
+                        Command="{Binding ExitApplicationCommand}"
+                        Style="{StaticResource DangerActionButton}" FontSize="11.5" Padding="8,6" />
             </Grid>
         </StackPanel>
     </Border>
