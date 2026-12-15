@@ -13,16 +13,19 @@ using LiveChartsCore.SkiaSharpView.Painting.Effects;
 using Microsoft.Win32;
 using SkiaSharp;
 using Mochi.App.Controls;
+using Mochi.App.Services;
 using Mochi.Core.Interfaces;
 using Mochi.Core.Models;
 
 namespace Mochi.App.ViewModels;
 
-public sealed partial class TimelineViewModel : ObservableObject
+public sealed partial class TimelineViewModel : ObservableObject, IDisposable
 {
     private readonly ITimelineRepository _timelineRepository;
     private readonly IHistoryRecorderService? _recorder;
     private readonly IResourceInsightsService? _insightsService;
+    private readonly IThemeService? _themeService;
+    private readonly INavigationService? _navigationService;
 
     private readonly ObservableCollection<DateTimePoint> _cpuPoints = new();
     private readonly ObservableCollection<DateTimePoint> _ramPoints = new();
@@ -37,6 +40,7 @@ public sealed partial class TimelineViewModel : ObservableObject
 
     private readonly ObservableCollection<RectangularSection> _peakSections = new();
     private IReadOnlyList<SystemEventEntry> _allLoadedEvents = Array.Empty<SystemEventEntry>();
+    private bool _suppressAutoRefresh;
 
     [ObservableProperty] private TimelineTimeframe _selectedTimeframe = TimelineTimeframe.Day;
     [ObservableProperty] private DateTime _referenceDateTime = DateTime.Today;
@@ -57,6 +61,7 @@ public sealed partial class TimelineViewModel : ObservableObject
     [ObservableProperty] private string _compareRamSummary = "—";
     [ObservableProperty] private string _compareDiskSummary = "—";
     [ObservableProperty] private string _compareNetSummary = "—";
+    [ObservableProperty] private string _compareLegendText = string.Empty;
 
     [ObservableProperty] private SystemEventCategory _selectedEventFilter = SystemEventCategory.All;
     [ObservableProperty] private PeakPeriodRow? _selectedPeakPeriod;
@@ -70,11 +75,15 @@ public sealed partial class TimelineViewModel : ObservableObject
     public TimelineViewModel(
         ITimelineRepository timelineRepository,
         IHistoryRecorderService? recorder = null,
-        IResourceInsightsService? insightsService = null)
+        IResourceInsightsService? insightsService = null,
+        IThemeService? themeService = null,
+        INavigationService? navigationService = null)
     {
         _timelineRepository = timelineRepository;
         _recorder = recorder;
         _insightsService = insightsService;
+        _themeService = themeService;
+        _navigationService = navigationService;
 
         MainSeries = BuildMainSeries();
         MainXAxes = BuildMainXAxes();
@@ -85,8 +94,39 @@ public sealed partial class TimelineViewModel : ObservableObject
         CompareYAxes = BuildMainYAxes();
 
         Sections = _peakSections;
+        ApplyThemeToCharts(CurrentPalette);
+
+        if (_themeService is not null)
+            _themeService.ThemeChanged += OnThemeChanged;
 
         _ = RefreshAsync();
+    }
+
+    private ThemePalette CurrentPalette => _themeService?.CurrentPalette ?? ThemePalette.Dark;
+
+    [RelayCommand]
+    private void OpenAlerts() => _navigationService?.Navigate(AppRoute.Alerts);
+
+    public void Dispose()
+    {
+        if (_themeService is not null)
+            _themeService.ThemeChanged -= OnThemeChanged;
+    }
+
+    private void OnThemeChanged(object? sender, ThemePalette palette)
+    {
+        if (Application.Current?.Dispatcher is { } d && !d.CheckAccess())
+        {
+            _ = d.InvokeAsync(() =>
+            {
+                ApplyThemeToCharts(palette);
+                ApplyEventFilter();
+            });
+            return;
+        }
+
+        ApplyThemeToCharts(palette);
+        ApplyEventFilter();
     }
 
     public ISeries[] MainSeries { get; }
@@ -117,10 +157,11 @@ public sealed partial class TimelineViewModel : ObservableObject
     public bool IsEventFilterNetwork { get => SelectedEventFilter == SystemEventCategory.Network; set { if (value) SetEventFilter(SystemEventCategory.Network); } }
     public bool IsEventFilterBattery { get => SelectedEventFilter == SystemEventCategory.Battery; set { if (value) SetEventFilter(SystemEventCategory.Battery); } }
     public bool IsEventFilterApps { get => SelectedEventFilter == SystemEventCategory.AppLaunch; set { if (value) SetEventFilter(SystemEventCategory.AppLaunch); } }
+    public bool HasEventFilter => SelectedEventFilter != SystemEventCategory.All;
 
-    partial void OnReferenceDateTimeChanged(DateTime value) => _ = RefreshAsync();
-    partial void OnCompareDateBTimeChanged(DateTime value) { if (IsCompareMode) _ = RefreshComparisonAsync(); }
-    partial void OnIsCompareModeChanged(bool value) { if (value) _ = RefreshComparisonAsync(); }
+    partial void OnReferenceDateTimeChanged(DateTime value) { if (!_suppressAutoRefresh) _ = RefreshAsync(); }
+    partial void OnCompareDateBTimeChanged(DateTime value) { if (!_suppressAutoRefresh && IsCompareMode) _ = RefreshComparisonAsync(); }
+    partial void OnIsCompareModeChanged(bool value) { if (!_suppressAutoRefresh && value) _ = RefreshComparisonAsync(); }
 
     partial void OnShowCpuSeriesChanged(bool value) => SetSeriesVisible(0, value);
     partial void OnShowRamSeriesChanged(bool value) => SetSeriesVisible(1, value);
@@ -187,7 +228,7 @@ public sealed partial class TimelineViewModel : ObservableObject
                 {
                     Xi = sLocal.Ticks,
                     Xj = eLocal.Ticks,
-                    Fill = new SolidColorPaint(SKColor.Parse("#22F59E0B"))
+                    Fill = new SolidColorPaint(ThemePalette.ToSkColor(CurrentPalette.AccentWarningColor, 0x26))
                 });
 
                 string windowStr = sLocal.Date == eLocal.Date
@@ -254,6 +295,7 @@ public sealed partial class TimelineViewModel : ObservableObject
 
         void Apply()
         {
+            CompareLegendText = $"{dateA:MMM dd, yyyy} (orange) vs {dateB:MMM dd, yyyy} (blue dashed)";
             CompareCpuSummary = $"{cmp.CpuAvgA:0.0}% vs {cmp.CpuAvgB:0.0}% ({FormatDelta(cmp.CpuAvgA - cmp.CpuAvgB, "%")})";
             CompareRamSummary = $"{cmp.RamAvgA:0.0}% vs {cmp.RamAvgB:0.0}% ({FormatDelta(cmp.RamAvgA - cmp.RamAvgB, "%")})";
             CompareDiskSummary = $"{cmp.DiskAvgA:0.0} vs {cmp.DiskAvgB:0.0} MB/s";
@@ -310,6 +352,55 @@ public sealed partial class TimelineViewModel : ObservableObject
         MainXAxes[0].MinLimit = null;
         MainXAxes[0].MaxLimit = null;
         HasPeakInspection = false;
+        SelectedPeakPeriod = null;
+    }
+
+    [RelayCommand]
+    private void ClearEventFilter() => SetEventFilter(SystemEventCategory.All);
+
+    [RelayCommand]
+    private async Task ClearFiltersAsync()
+    {
+        bool needsRefresh =
+            SelectedTimeframe != TimelineTimeframe.Day ||
+            ReferenceDateTime.Date != DateTime.Today;
+
+        _suppressAutoRefresh = true;
+        try
+        {
+            SelectedTimeframe = TimelineTimeframe.Day;
+            OnPropertyChanged(nameof(IsDaySelected));
+            OnPropertyChanged(nameof(IsWeekSelected));
+            OnPropertyChanged(nameof(IsMonthSelected));
+            OnPropertyChanged(nameof(IsYearSelected));
+            OnPropertyChanged(nameof(IsCustomSelected));
+
+            ReferenceDateTime = DateTime.Today;
+            CustomStartDate = DateTime.Today.AddDays(-3);
+            CustomEndDate = DateTime.Today;
+
+            ShowCpuSeries = true;
+            ShowRamSeries = true;
+            ShowDiskSeries = true;
+            ShowGpuSeries = false;
+            ShowNetSeries = true;
+            ShowBatterySeries = false;
+
+            IsCompareMode = false;
+            CompareDateBTime = DateTime.Today.AddDays(-1);
+        }
+        finally
+        {
+            _suppressAutoRefresh = false;
+        }
+
+        SetEventFilter(SystemEventCategory.All);
+        ResetZoom();
+        StatusFeedback = string.Empty;
+        HasStatusFeedback = false;
+
+        if (needsRefresh)
+            await RefreshAsync();
     }
 
     [RelayCommand]
@@ -385,6 +476,7 @@ public sealed partial class TimelineViewModel : ObservableObject
         OnPropertyChanged(nameof(IsEventFilterNetwork));
         OnPropertyChanged(nameof(IsEventFilterBattery));
         OnPropertyChanged(nameof(IsEventFilterApps));
+        OnPropertyChanged(nameof(HasEventFilter));
         ApplyEventFilter();
     }
 
@@ -395,13 +487,14 @@ public sealed partial class TimelineViewModel : ObservableObject
             ? _allLoadedEvents
             : _allLoadedEvents.Where(e => e.Category == SelectedEventFilter);
 
+        ThemePalette p = CurrentPalette;
         foreach (var e in query.Take(120))
         {
             Brush sevBrush = e.Severity switch
             {
-                SystemEventSeverity.Critical => new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44)),
-                SystemEventSeverity.Warning => new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B)),
-                _ => new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8))
+                SystemEventSeverity.Critical => p.AccentDangerBrush,
+                SystemEventSeverity.Warning => p.AccentWarningBrush,
+                _ => p.AccentInfoBrush
             };
 
             FilteredEvents.Add(new TimelineEventRow(
@@ -446,13 +539,14 @@ public sealed partial class TimelineViewModel : ObservableObject
 
     private ISeries[] BuildMainSeries()
     {
+        ThemePalette p = CurrentPalette;
         return new ISeries[]
         {
             new LineSeries<DateTimePoint>
             {
                 Name = "CPU %",
                 Values = _cpuPoints,
-                Stroke = new SolidColorPaint(SKColor.Parse("#F97316"), 2.0f),
+                Stroke = new SolidColorPaint(ThemePalette.ToSkColor(p.AccentCpuColor), 2.0f),
                 Fill = null,
                 GeometrySize = 0,
                 LineSmoothness = 0.2,
@@ -463,7 +557,7 @@ public sealed partial class TimelineViewModel : ObservableObject
             {
                 Name = "RAM %",
                 Values = _ramPoints,
-                Stroke = new SolidColorPaint(SKColor.Parse("#38BDF8"), 2.0f),
+                Stroke = new SolidColorPaint(ThemePalette.ToSkColor(p.AccentRamColor), 2.0f),
                 Fill = null,
                 GeometrySize = 0,
                 LineSmoothness = 0.2,
@@ -474,7 +568,7 @@ public sealed partial class TimelineViewModel : ObservableObject
             {
                 Name = "Disk MB/s",
                 Values = _diskPoints,
-                Stroke = new SolidColorPaint(SKColor.Parse("#A3E635"), 1.8f),
+                Stroke = new SolidColorPaint(ThemePalette.ToSkColor(p.AccentDiskColor), 1.8f),
                 Fill = null,
                 GeometrySize = 0,
                 LineSmoothness = 0.2,
@@ -485,7 +579,7 @@ public sealed partial class TimelineViewModel : ObservableObject
             {
                 Name = "GPU %",
                 Values = _gpuPoints,
-                Stroke = new SolidColorPaint(SKColor.Parse("#A78BFA"), 1.8f),
+                Stroke = new SolidColorPaint(ThemePalette.ToSkColor(p.AccentGpuColor), 1.8f),
                 Fill = null,
                 GeometrySize = 0,
                 LineSmoothness = 0.2,
@@ -496,7 +590,7 @@ public sealed partial class TimelineViewModel : ObservableObject
             {
                 Name = "Net Mbps",
                 Values = _netPoints,
-                Stroke = new SolidColorPaint(SKColor.Parse("#2DD4BF"), 1.8f),
+                Stroke = new SolidColorPaint(ThemePalette.ToSkColor(p.AccentNetColor), 1.8f),
                 Fill = null,
                 GeometrySize = 0,
                 LineSmoothness = 0.2,
@@ -507,7 +601,7 @@ public sealed partial class TimelineViewModel : ObservableObject
             {
                 Name = "Battery %",
                 Values = _batPoints,
-                Stroke = new SolidColorPaint(SKColor.Parse("#FBBF24"), 1.6f),
+                Stroke = new SolidColorPaint(ThemePalette.ToSkColor(p.AccentWarningColor), 1.6f),
                 Fill = null,
                 GeometrySize = 0,
                 LineSmoothness = 0.1,
@@ -519,13 +613,14 @@ public sealed partial class TimelineViewModel : ObservableObject
 
     private ISeries[] BuildCompareSeries()
     {
+        ThemePalette p = CurrentPalette;
         return new ISeries[]
         {
             new LineSeries<double?>
             {
                 Name = "Date A",
                 Values = _compareDateAPoints,
-                Stroke = new SolidColorPaint(SKColor.Parse("#F97316"), 2.0f),
+                Stroke = new SolidColorPaint(ThemePalette.ToSkColor(p.AccentCpuColor), 2.0f),
                 Fill = null,
                 GeometrySize = 0,
                 AnimationsSpeed = TimeSpan.Zero
@@ -534,7 +629,7 @@ public sealed partial class TimelineViewModel : ObservableObject
             {
                 Name = "Date B",
                 Values = _compareDateBPoints,
-                Stroke = new SolidColorPaint(SKColor.Parse("#38BDF8"), 2.0f) { PathEffect = new DashEffect(new float[] { 4, 4 }) },
+                Stroke = new SolidColorPaint(ThemePalette.ToSkColor(p.AccentRamColor), 2.0f) { PathEffect = new DashEffect(new float[] { 4, 4 }) },
                 Fill = null,
                 GeometrySize = 0,
                 AnimationsSpeed = TimeSpan.Zero
@@ -544,6 +639,7 @@ public sealed partial class TimelineViewModel : ObservableObject
 
     private Axis[] BuildMainXAxes()
     {
+        ThemePalette p = CurrentPalette;
         return new[]
         {
             new DateTimeAxis(TimeSpan.FromMinutes(15), dt =>
@@ -551,40 +647,88 @@ public sealed partial class TimelineViewModel : ObservableObject
                     ? dt.ToString("MMM dd", CultureInfo.InvariantCulture)
                     : dt.ToString("HH:mm", CultureInfo.InvariantCulture))
             {
-                LabelsPaint = new SolidColorPaint(SKColor.Parse("#6B7280")) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") },
+                LabelsPaint = new SolidColorPaint(ThemePalette.ToSkColor(p.ChartLabelColor)) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") },
                 TextSize = 10.5,
-                SeparatorsPaint = new SolidColorPaint(SKColor.Parse("#1F2228"), 1) { PathEffect = new DashEffect(new float[] { 2, 4 }) }
+                SeparatorsPaint = new SolidColorPaint(ThemePalette.ToSkColor(p.ChartGridColor), 1) { PathEffect = new DashEffect(new float[] { 2, 4 }) }
             }
         };
     }
 
     private Axis[] BuildCompareXAxes()
     {
+        ThemePalette p = CurrentPalette;
         return new[]
         {
             new Axis
             {
                 Labels = _compareTimeLabels,
                 MinStep = 8,
-                LabelsPaint = new SolidColorPaint(SKColor.Parse("#6B7280")) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") },
+                LabelsPaint = new SolidColorPaint(ThemePalette.ToSkColor(p.ChartLabelColor)) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") },
                 TextSize = 10.5,
                 SeparatorsPaint = null
             }
         };
     }
 
-    private static Axis[] BuildMainYAxes()
+    private Axis[] BuildMainYAxes()
     {
+        ThemePalette p = CurrentPalette;
         return new[]
         {
             new Axis
             {
                 MinLimit = 0,
-                LabelsPaint = new SolidColorPaint(SKColor.Parse("#6B7280")) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") },
+                LabelsPaint = new SolidColorPaint(ThemePalette.ToSkColor(p.ChartLabelColor)) { SKTypeface = SKTypeface.FromFamilyName("Cascadia Mono") },
                 TextSize = 10.5,
-                SeparatorsPaint = new SolidColorPaint(SKColor.Parse("#24262B"), 1) { PathEffect = new DashEffect(new float[] { 2, 4 }) }
+                SeparatorsPaint = new SolidColorPaint(ThemePalette.ToSkColor(p.ChartGridColor), 1) { PathEffect = new DashEffect(new float[] { 2, 4 }) }
             }
         };
+    }
+
+    private void ApplyThemeToCharts(ThemePalette p)
+    {
+        Color[] mainColors =
+        [
+            p.AccentCpuColor,
+            p.AccentRamColor,
+            p.AccentDiskColor,
+            p.AccentGpuColor,
+            p.AccentNetColor,
+            p.AccentWarningColor
+        ];
+        float[] mainWidths = [2.0f, 2.0f, 1.8f, 1.8f, 1.8f, 1.6f];
+
+        for (int i = 0; i < MainSeries.Length && i < mainColors.Length; i++)
+        {
+            if (MainSeries[i] is LineSeries<DateTimePoint> ls)
+                ls.Stroke = new SolidColorPaint(ThemePalette.ToSkColor(mainColors[i]), mainWidths[i]);
+        }
+
+        if (CompareSeries.Length > 0 && CompareSeries[0] is LineSeries<double?> cA)
+            cA.Stroke = new SolidColorPaint(ThemePalette.ToSkColor(p.AccentCpuColor), 2.0f);
+        if (CompareSeries.Length > 1 && CompareSeries[1] is LineSeries<double?> cB)
+            cB.Stroke = new SolidColorPaint(ThemePalette.ToSkColor(p.AccentRamColor), 2.0f) { PathEffect = new DashEffect(new float[] { 4, 4 }) };
+
+        SKColor labelSk = ThemePalette.ToSkColor(p.ChartLabelColor);
+        SKColor gridSk = ThemePalette.ToSkColor(p.ChartGridColor);
+        SKTypeface mono = SKTypeface.FromFamilyName("Cascadia Mono");
+
+        if (MainXAxes.Length > 0)
+        {
+            MainXAxes[0].LabelsPaint = new SolidColorPaint(labelSk) { SKTypeface = mono };
+            MainXAxes[0].SeparatorsPaint = new SolidColorPaint(gridSk, 1) { PathEffect = new DashEffect(new float[] { 2, 4 }) };
+        }
+        if (CompareXAxes.Length > 0)
+            CompareXAxes[0].LabelsPaint = new SolidColorPaint(labelSk) { SKTypeface = mono };
+
+        foreach (Axis ax in MainYAxes.Concat(CompareYAxes))
+        {
+            ax.LabelsPaint = new SolidColorPaint(labelSk) { SKTypeface = mono };
+            ax.SeparatorsPaint = new SolidColorPaint(gridSk, 1) { PathEffect = new DashEffect(new float[] { 2, 4 }) };
+        }
+
+        foreach (RectangularSection sec in _peakSections)
+            sec.Fill = new SolidColorPaint(ThemePalette.ToSkColor(p.AccentWarningColor, 0x26));
     }
 }
 

@@ -3,159 +3,319 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+                 xmlns:services="clr-namespace:Mochi.App.Services"
                  Title="Mochi"
                  Icon="pack://application:,,,/Assets/mochi-icon.png"
                  Width="1320" Height="840"
-                 MinWidth="1040" MinHeight="680"
+                 MinWidth="960" MinHeight="640"
                  WindowStartupLocation="CenterScreen"
                  WindowBackdropType="None"
                  ExtendsContentIntoTitleBar="True"
-                 Background="{StaticResource BgCanvasBrush}">
+                 Background="{DynamicResource BgCanvasBrush}">
+
+    <Window.InputBindings>
+        <KeyBinding Key="B" Modifiers="Ctrl" Command="{Binding ToggleSidebarCommand}" />
+        <KeyBinding Key="K" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="{x:Static services:AppRoute.Features}" />
+        <KeyBinding Key="OemComma" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="{x:Static services:AppRoute.Settings}" />
+        <KeyBinding Key="D1" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="{x:Static services:AppRoute.Dashboard}" />
+        <KeyBinding Key="D2" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="{x:Static services:AppRoute.Processes}" />
+        <KeyBinding Key="D3" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="{x:Static services:AppRoute.Performance}" />
+        <KeyBinding Key="D4" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="{x:Static services:AppRoute.Network}" />
+        <KeyBinding Key="D5" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="{x:Static services:AppRoute.Storage}" />
+        <KeyBinding Key="D6" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="{x:Static services:AppRoute.Timeline}" />
+        <KeyBinding Key="D7" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="{x:Static services:AppRoute.Usage}" />
+        <KeyBinding Key="D8" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="{x:Static services:AppRoute.Alerts}" />
+        <KeyBinding Key="D9" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="{x:Static services:AppRoute.Cleanup}" />
+    </Window.InputBindings>
 
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="38" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{Binding SidebarWidth}" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-        <!-- Top Custom Title Bar -->
-        <Border Grid.Row="0" Background="{StaticResource BgCanvasBrush}"
-                BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1">
+        <!-- Left Navigation Sidebar -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource BgSidebarBrush}"
+                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                BorderThickness="0,0,1,0">
             <Grid>
-                <ui:TitleBar x:Name="TitleBar"
-                             Height="38"
-                             ShowMaximize="True"
-                             ShowMinimize="True"
-                             ShowClose="True"
-                             Background="Transparent"
-                             Foreground="{StaticResource TextSecondaryBrush}" />
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="48" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
-                            Margin="12,0,0,0" IsHitTestVisible="False">
-                    <Image Source="pack://application:,,,/Assets/mochi-icon.png" Width="20" Height="20"
-                           RenderOptions.BitmapScalingMode="HighQuality"
-                           VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBlock Text="Mochi" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5"
-                               FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding CurrentPageTitle}" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5"
-                               Foreground="{StaticResource TextMutedBrush}" Margin="10,0,0,0" VerticalAlignment="Center" />
-                </StackPanel>
-            </Grid>
-        </Border>
+                <!-- Brand Header + Collapse Toggle -->
+                <Grid Grid.Row="0" Background="Transparent" MouseLeftButtonDown="OnSidebarHeaderMouseDown" Margin="12,6,10,4">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}">
+                        <Image Source="pack://application:,,,/Assets/mochi-icon.png" Width="20" Height="20"
+                               RenderOptions.BitmapScalingMode="HighQuality"
+                               VerticalAlignment="Center" Margin="2,0,9,0" />
+                        <TextBlock Text="Mochi" FontFamily="{StaticResource UiFontFamily}" FontSize="15.5"
+                                   FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
 
-        <!-- Body: Left Navigation Rail + Active Page -->
-        <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="76" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+                    <Button Command="{Binding ToggleSidebarCommand}"
+                            ToolTip="Toggle Sidebar (Ctrl+B)"
+                            Cursor="Hand" Width="30" Height="30"
+                            Background="Transparent" BorderThickness="0">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Bd" Background="Transparent" CornerRadius="6">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBgBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSidebarCollapsed}" Value="True">
+                                        <Setter Property="HorizontalAlignment" Value="Center" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <iconPacks:PackIconLucide Width="15" Height="15">
+                            <iconPacks:PackIconLucide.Style>
+                                <Style TargetType="iconPacks:PackIconLucide">
+                                    <Setter Property="Kind" Value="PanelLeftClose" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSidebarCollapsed}" Value="True">
+                                            <Setter Property="Kind" Value="PanelLeftOpen" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </iconPacks:PackIconLucide.Style>
+                        </iconPacks:PackIconLucide>
+                    </Button>
+                </Grid>
 
-            <Border Grid.Column="0" Background="{StaticResource BgSidebarBrush}"
-                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,1,0">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Margin="0,8,0,0">
-                        <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
-                                     IsChecked="{Binding IsDashboardSelected}">
-                            <StackPanel HorizontalAlignment="Center">
-                                <iconPacks:PackIconLucide Kind="LayoutGrid" Width="16" Height="16" HorizontalAlignment="Center" />
-                                <TextBlock Text="Dashboard" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
+                <!-- Primary Navigation Destinations -->
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,4,0,6">
+                    <StackPanel>
+                        <RadioButton GroupName="NavRail" Style="{StaticResource SidebarNavRadioStyle}"
+                                     IsChecked="{Binding IsDashboardSelected}"
+                                     ToolTip="Overview (Ctrl+1)"
+                                     ToolTipService.IsEnabled="{Binding IsSidebarCollapsed}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="LayoutGrid" Width="15" Height="15" VerticalAlignment="Center" />
+                                <TextBlock Text="Overview" Margin="11,0,0,0" VerticalAlignment="Center"
+                                           Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
                         </RadioButton>
 
-                        <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
-                                     IsChecked="{Binding IsFeaturesSelected}">
-                            <StackPanel HorizontalAlignment="Center">
-                                <iconPacks:PackIconLucide Kind="Compass" Width="16" Height="16" HorizontalAlignment="Center" />
-                                <TextBlock Text="Features" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
+                        <RadioButton GroupName="NavRail" Style="{StaticResource SidebarNavRadioStyle}"
+                                     IsChecked="{Binding IsProcessesSelected}"
+                                     ToolTip="Processes (Ctrl+2)"
+                                     ToolTipService.IsEnabled="{Binding IsSidebarCollapsed}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="Menu" Width="15" Height="15" VerticalAlignment="Center" />
+                                <TextBlock Text="Processes" Margin="11,0,0,0" VerticalAlignment="Center"
+                                           Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
                         </RadioButton>
 
-                        <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
-                                     IsChecked="{Binding IsProcessesSelected}">
-                            <StackPanel HorizontalAlignment="Center">
-                                <iconPacks:PackIconLucide Kind="Menu" Width="16" Height="16" HorizontalAlignment="Center" />
-                                <TextBlock Text="Processes" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
+                        <RadioButton GroupName="NavRail" Style="{StaticResource SidebarNavRadioStyle}"
+                                     IsChecked="{Binding IsPerformanceSelected}"
+                                     ToolTip="Performance &amp; Hardware (Ctrl+3)"
+                                     ToolTipService.IsEnabled="{Binding IsSidebarCollapsed}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="Cpu" Width="15" Height="15" VerticalAlignment="Center" />
+                                <TextBlock Text="Performance" Margin="11,0,0,0" VerticalAlignment="Center"
+                                           Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
                         </RadioButton>
 
-                        <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
-                                     IsChecked="{Binding IsNetworkSelected}">
-                            <StackPanel HorizontalAlignment="Center">
-                                <iconPacks:PackIconLucide Kind="ArrowDownUp" Width="16" Height="16" HorizontalAlignment="Center" />
-                                <TextBlock Text="Network" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
+                        <RadioButton GroupName="NavRail" Style="{StaticResource SidebarNavRadioStyle}"
+                                     IsChecked="{Binding IsNetworkSelected}"
+                                     ToolTip="Network (Ctrl+4)"
+                                     ToolTipService.IsEnabled="{Binding IsSidebarCollapsed}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="ArrowDownUp" Width="15" Height="15" VerticalAlignment="Center" />
+                                <TextBlock Text="Network" Margin="11,0,0,0" VerticalAlignment="Center"
+                                           Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
                         </RadioButton>
 
-                        <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
-                                     IsChecked="{Binding IsTimelineSelected}">
-                            <StackPanel HorizontalAlignment="Center">
-                                <iconPacks:PackIconLucide Kind="History" Width="16" Height="16" HorizontalAlignment="Center" />
-                                <TextBlock Text="Timeline" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
+                        <RadioButton GroupName="NavRail" Style="{StaticResource SidebarNavRadioStyle}"
+                                     IsChecked="{Binding IsStorageSelected}"
+                                     ToolTip="Storage Analyzer (Ctrl+5)"
+                                     ToolTipService.IsEnabled="{Binding IsSidebarCollapsed}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="HardDrive" Width="15" Height="15" VerticalAlignment="Center" />
+                                <TextBlock Text="Storage" Margin="11,0,0,0" VerticalAlignment="Center"
+                                           Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
                         </RadioButton>
 
-                    <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
-                                 IsChecked="{Binding IsUsageSelected}">
-                        <StackPanel HorizontalAlignment="Center">
-                            <iconPacks:PackIconLucide Kind="Clock" Width="16" Height="16" HorizontalAlignment="Center" />
-                            <TextBlock Text="Usage" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
+                        <!-- Section: Insights -->
+                        <TextBlock Text="Insights" Style="{StaticResource SectionLabelText}"
+                                   Margin="20,16,12,4"
+                                   Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}" />
+                        <Border Height="1" Background="{DynamicResource BorderSubtleBrush}" Margin="14,10"
+                                Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToVis}}" />
 
-                        <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
-                                     IsChecked="{Binding IsAlertsSelected}">
-                            <Grid HorizontalAlignment="Center">
-                                <StackPanel HorizontalAlignment="Center">
-                                    <iconPacks:PackIconLucide Kind="Bell" Width="16" Height="16" HorizontalAlignment="Center" />
-                                    <TextBlock Text="Alerts" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
+                        <RadioButton GroupName="NavRail" Style="{StaticResource SidebarNavRadioStyle}"
+                                     IsChecked="{Binding IsTimelineSelected}"
+                                     ToolTip="Timeline &amp; Baselines (Ctrl+6)"
+                                     ToolTipService.IsEnabled="{Binding IsSidebarCollapsed}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="TrendingUp" Width="15" Height="15" VerticalAlignment="Center" />
+                                <TextBlock Text="Timeline" Margin="11,0,0,0" VerticalAlignment="Center"
+                                           Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <RadioButton GroupName="NavRail" Style="{StaticResource SidebarNavRadioStyle}"
+                                     IsChecked="{Binding IsUsageSelected}"
+                                     ToolTip="App Usage (Ctrl+7)"
+                                     ToolTipService.IsEnabled="{Binding IsSidebarCollapsed}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="Clock" Width="15" Height="15" VerticalAlignment="Center" />
+                                <TextBlock Text="App Usage" Margin="11,0,0,0" VerticalAlignment="Center"
+                                           Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <RadioButton GroupName="NavRail" Style="{StaticResource SidebarNavRadioStyle}"
+                                     IsChecked="{Binding IsAlertsSelected}"
+                                     ToolTip="Alerts (Ctrl+8)"
+                                     ToolTipService.IsEnabled="{Binding IsSidebarCollapsed}">
+                            <Grid>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <iconPacks:PackIconLucide Kind="Bell" Width="15" Height="15" VerticalAlignment="Center" />
+                                    <TextBlock Text="Alerts" Margin="11,0,0,0" VerticalAlignment="Center"
+                                               Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}" />
                                 </StackPanel>
-                                <Border MinWidth="16" Height="16" CornerRadius="8" Padding="4,0"
-                                        Background="{StaticResource AccentDangerBrush}"
-                                        HorizontalAlignment="Right" VerticalAlignment="Top"
-                                        Margin="0,-4,-6,0"
+                                <Border MinWidth="18" Height="17" CornerRadius="8.5" Padding="5,0"
+                                        Background="{DynamicResource AccentDangerBrush}"
+                                        HorizontalAlignment="Right" VerticalAlignment="Center"
                                         Visibility="{Binding HasActiveAlerts, Converter={StaticResource BoolToVis}}">
-                                    <TextBlock Text="{Binding ActiveAlertCount}" FontSize="9.5" FontWeight="Bold"
-                                               Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding ActiveAlertCount}" FontFamily="{StaticResource MonoFontFamily}"
+                                               FontSize="10" FontWeight="Bold"
+                                               Foreground="{DynamicResource TextOnAccentBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
                             </Grid>
                         </RadioButton>
 
-                        <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
-                                     IsChecked="{Binding IsBatterySelected}">
-                            <StackPanel HorizontalAlignment="Center">
-                                <iconPacks:PackIconLucide Kind="BatteryCharging" Width="16" Height="16" HorizontalAlignment="Center" />
-                                <TextBlock Text="Battery" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
+                        <!-- Section: System -->
+                        <TextBlock Text="System" Style="{StaticResource SectionLabelText}"
+                                   Margin="20,16,12,4"
+                                   Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}" />
+                        <Border Height="1" Background="{DynamicResource BorderSubtleBrush}" Margin="14,10"
+                                Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToVis}}" />
+
+                        <RadioButton GroupName="NavRail" Style="{StaticResource SidebarNavRadioStyle}"
+                                     IsChecked="{Binding IsCleanupSelected}"
+                                     ToolTip="Temp Cleaner (Ctrl+9)"
+                                     ToolTipService.IsEnabled="{Binding IsSidebarCollapsed}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="Trash2" Width="15" Height="15" VerticalAlignment="Center" />
+                                <TextBlock Text="Cleanup" Margin="11,0,0,0" VerticalAlignment="Center"
+                                           Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
                         </RadioButton>
 
-                    <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
-                                 IsChecked="{Binding IsGpuSelected}">
-                        <StackPanel HorizontalAlignment="Center">
-                            <iconPacks:PackIconLucide Kind="Cpu" Width="16" Height="16" HorizontalAlignment="Center" />
-                            <TextBlock Text="GPU" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
-
-                    <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
-                                 IsChecked="{Binding IsReportSelected}">
-                        <StackPanel HorizontalAlignment="Center">
-                            <iconPacks:PackIconLucide Kind="SquareTerminal" Width="16" Height="16" HorizontalAlignment="Center" />
-                            <TextBlock Text="Report" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
-
-                    <RadioButton GroupName="NavRail" Style="{StaticResource NavRailRadioStyle}"
-                                 IsChecked="{Binding IsUtilitiesSelected}">
-                        <StackPanel HorizontalAlignment="Center">
-                            <iconPacks:PackIconLucide Kind="SlidersHorizontal" Width="16" Height="16" HorizontalAlignment="Center" />
-                            <TextBlock Text="Utilities" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
+                        <RadioButton GroupName="NavRail" Style="{StaticResource SidebarNavRadioStyle}"
+                                     IsChecked="{Binding IsStartupSelected}"
+                                     ToolTip="Startup Apps"
+                                     ToolTipService.IsEnabled="{Binding IsSidebarCollapsed}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="Power" Width="15" Height="15" VerticalAlignment="Center" />
+                                <TextBlock Text="Startup" Margin="11,0,0,0" VerticalAlignment="Center"
+                                           Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}" />
+                            </StackPanel>
+                        </RadioButton>
                     </StackPanel>
                 </ScrollViewer>
+
+                <!-- Application Footer Destinations -->
+                <Border Grid.Row="2" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,6,0,10">
+                    <StackPanel>
+                        <RadioButton GroupName="NavRail" Style="{StaticResource SidebarNavRadioStyle}"
+                                     IsChecked="{Binding IsFeaturesSelected}"
+                                     ToolTip="All Features &amp; Quick Search (Ctrl+K)"
+                                     ToolTipService.IsEnabled="{Binding IsSidebarCollapsed}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="Search" Width="15" Height="15" VerticalAlignment="Center" />
+                                <TextBlock Text="All Features" Margin="11,0,0,0" VerticalAlignment="Center"
+                                           Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <RadioButton GroupName="NavRail" Style="{StaticResource SidebarNavRadioStyle}"
+                                     IsChecked="{Binding IsSettingsSelected}"
+                                     ToolTip="Settings (Ctrl+,)"
+                                     ToolTipService.IsEnabled="{Binding IsSidebarCollapsed}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="Settings" Width="15" Height="15" VerticalAlignment="Center" />
+                                <TextBlock Text="Settings" Margin="11,0,0,0" VerticalAlignment="Center"
+                                           Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolToVis}}" />
+                            </StackPanel>
+                        </RadioButton>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Main Workspace Column -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="38" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Top Caption Bar -->
+            <Border Grid.Row="0" Background="{DynamicResource BgCanvasBrush}"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1">
+                <Grid>
+                    <ui:TitleBar x:Name="TitleBar"
+                                 Height="38"
+                                 ShowMaximize="True"
+                                 ShowMinimize="True"
+                                 ShowClose="True"
+                                 Background="Transparent"
+                                 Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0" IsHitTestVisible="False">
+                        <TextBlock Text="{Binding CurrentPageSection}" FontFamily="{StaticResource UiFontFamily}" FontSize="12"
+                                   Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text=" / " FontFamily="{StaticResource UiFontFamily}" FontSize="12"
+                                   Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding CurrentPageTitle}" FontFamily="{StaticResource UiFontFamily}" FontSize="12"
+                                   FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <Button Command="{Binding CycleThemeCommand}"
+                            ToolTip="{Binding ThemeToggleTooltip}"
+                            HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Margin="0,0,144,0" Padding="9,4" Height="26"
+                            Style="{StaticResource SecondaryActionButton}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <iconPacks:PackIconLucide Kind="{Binding ThemeToggleIcon}" Width="12" Height="12" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding ThemeToggleLabel}" FontFamily="{StaticResource MonoFontFamily}"
+                                       FontSize="10.5" Margin="6,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
             </Border>
 
-            <ContentControl Grid.Column="1" Content="{Binding CurrentView}" />
+            <!-- Active Screen Viewport -->
+            <ContentControl Grid.Row="1" Content="{Binding CurrentView}" />
         </Grid>
     </Grid>
 </ui:FluentWindow>

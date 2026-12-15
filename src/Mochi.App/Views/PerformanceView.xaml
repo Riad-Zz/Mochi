@@ -1,0 +1,192 @@
+<UserControl x:Class="Mochi.App.Views.PerformanceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:views="clr-namespace:Mochi.App.Views"
+             Background="{DynamicResource BgCanvasBrush}">
+
+    <UserControl.Resources>
+        <Style x:Key="HardwareSectionCardRadio" TargetType="RadioButton">
+            <Setter Property="Background" Value="{DynamicResource BgCardBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="14,11" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentPrimarySoftBgBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentPrimaryBrush}" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="IsChecked" Value="False" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgElevatedBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="24,18,24,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Page Header -->
+            <StackPanel Grid.Row="0" Margin="0,0,0,14">
+                <TextBlock Text="HARDWARE TELEMETRY · GRAPHICS, POWER &amp; SENSORS" Style="{StaticResource PageEyebrowText}" />
+                <TextBlock Text="Performance &amp; Hardware" Style="{StaticResource PageTitleText}" Margin="0,2,0,0" />
+            </StackPanel>
+
+            <!-- 3-Way Hardware Switcher with Live Glance Readouts -->
+            <Grid Grid.Row="1" Margin="0,0,0,18">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <RadioButton Grid.Column="0" GroupName="PerfSection"
+                             Style="{StaticResource HardwareSectionCardRadio}"
+                             IsChecked="{Binding IsGpuSection}">
+                    <Grid>
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <iconPacks:PackIconLucide Kind="Cpu" Width="14" Height="14"
+                                                          Foreground="{DynamicResource AccentGpuBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                                <TextBlock Text="GPU Monitor" FontFamily="{StaticResource UiFontFamily}" FontSize="13"
+                                           FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Gpu.AdapterName}" Style="{StaticResource MonoMutedText}"
+                                       FontSize="10.5" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Gpu.UtilizationDisplay, StringFormat={}{0}%}"
+                                   FontFamily="{StaticResource MonoFontFamily}" FontSize="16" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AccentGpuBrush}"
+                                   HorizontalAlignment="Right" VerticalAlignment="Top" />
+                    </Grid>
+                </RadioButton>
+
+                <RadioButton Grid.Column="2" GroupName="PerfSection"
+                             Style="{StaticResource HardwareSectionCardRadio}"
+                             IsChecked="{Binding IsBatterySection}">
+                    <Grid>
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <iconPacks:PackIconLucide Kind="BatteryCharging" Width="14" Height="14"
+                                                          Foreground="{DynamicResource AccentDiskBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                                <TextBlock Text="Battery &amp; Power" FontFamily="{StaticResource UiFontFamily}" FontSize="13"
+                                           FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Battery.PowerStateBadge}" Style="{StaticResource MonoMutedText}" FontSize="10.5" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Battery.ChargePercentDisplay, StringFormat={}{0}%}"
+                                   FontFamily="{StaticResource MonoFontFamily}" FontSize="16" FontWeight="SemiBold"
+                                   Foreground="{Binding Battery.StateAccentBrush}"
+                                   HorizontalAlignment="Right" VerticalAlignment="Top" />
+                    </Grid>
+                </RadioButton>
+
+                <RadioButton Grid.Column="4" GroupName="PerfSection"
+                             Style="{StaticResource HardwareSectionCardRadio}"
+                             IsChecked="{Binding IsThermalsSection}">
+                    <Grid>
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <iconPacks:PackIconLucide Kind="Thermometer" Width="14" Height="14"
+                                                          Foreground="{DynamicResource AccentCpuBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                                <TextBlock Text="Hardware Thermals" FontFamily="{StaticResource UiFontFamily}" FontSize="13"
+                                           FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            </StackPanel>
+                            <TextBlock Text="CPU, GPU &amp; drive sensors" Style="{StaticResource MonoMutedText}" FontSize="10.5" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding PeakThermalSummary}"
+                                   FontFamily="{StaticResource MonoFontFamily}" FontSize="12.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AccentCpuBrush}"
+                                   HorizontalAlignment="Right" VerticalAlignment="Top" />
+                    </Grid>
+                </RadioButton>
+            </Grid>
+
+            <!-- Active Section Content -->
+            <Grid Grid.Row="2">
+                <views:GpuView DataContext="{Binding Gpu}"
+                               Visibility="{Binding DataContext.IsGpuSection, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}" />
+
+                <views:BatteryView DataContext="{Binding Battery}"
+                                   Visibility="{Binding DataContext.IsBatterySection, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}" />
+
+                <!-- Thermals Section -->
+                <StackPanel DataContext="{Binding Utilities}"
+                            Visibility="{Binding DataContext.IsThermalsSection, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
+                    <Border Style="{StaticResource TelemetryCardBorder}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock Text="Hardware Thermal Sensors" Style="{StaticResource CardTitleText}" FontSize="16" />
+                                    <TextBlock Text="Live temperature readouts via hardware sensors and ACPI thermal zones"
+                                               FontFamily="{StaticResource UiFontFamily}" FontSize="12"
+                                               Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" />
+                                </StackPanel>
+
+                                <Button Command="{Binding RefreshThermalsCommand}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                        Style="{StaticResource SecondaryActionButton}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <iconPacks:PackIconLucide Kind="RefreshCw" Width="12" Height="12" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <TextBlock Text="Refresh Sensors" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <Border Style="{StaticResource WarningBannerBorder}" Margin="0,0,0,12"
+                                    Visibility="{Binding ThermalsSupported, Converter={StaticResource InverseBoolToVis}}">
+                                <TextBlock Text="{Binding ThermalDiagnosticText}" FontFamily="{StaticResource UiFontFamily}"
+                                           FontSize="12.5" Foreground="{DynamicResource AccentAlertBrush}" TextWrapping="Wrap" />
+                            </Border>
+
+                            <ItemsControl ItemsSource="{Binding ThermalReadings}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource RowDividerBorder}" Padding="0,10">
+                                            <Grid>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding SensorName}" Style="{StaticResource MonoValueText}" />
+                                                    <TextBlock Text="{Binding Category}" Style="{StaticResource MonoMutedText}" FontSize="10.5" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding TemperatureText}" FontFamily="{StaticResource MonoFontFamily}"
+                                                           FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource AccentCpuBrush}"
+                                                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

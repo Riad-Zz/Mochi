@@ -2,7 +2,6 @@ using System.Collections;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using Mochi.Core.Models;
 
 namespace Mochi.App.Controls;
@@ -66,25 +65,16 @@ public sealed record InsightCardRowViewModel(
     string MathDetail,
     string? CulpritSummary,
     bool HasCulprits,
-    string SeverityBadge,
-    Brush AccentBrush,
-    Brush CardBackground)
+    InsightSeverity Severity,
+    string SeverityBadge)
 {
-    private static readonly Brush InfoBrush = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
-    private static readonly Brush WarnBrush = new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B));
-    private static readonly Brush CritBrush = new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44));
-
-    private static readonly Brush InfoBg = new SolidColorBrush(Color.FromRgb(0x12, 0x18, 0x20));
-    private static readonly Brush WarnBg = new SolidColorBrush(Color.FromRgb(0x1C, 0x17, 0x10));
-    private static readonly Brush CritBg = new SolidColorBrush(Color.FromRgb(0x1F, 0x12, 0x15));
-
     public static InsightCardRowViewModel FromModel(ResourceInsightCard card)
     {
-        (Brush accent, Brush bg, string label) = card.Severity switch
+        string label = card.Severity switch
         {
-            InsightSeverity.Critical => (CritBrush, CritBg, "CRITICAL"),
-            InsightSeverity.Warning => (WarnBrush, WarnBg, "WARNING"),
-            _ => (InfoBrush, InfoBg, "INFO")
+            InsightSeverity.Critical => "CRITICAL",
+            InsightSeverity.Warning => "WARNING",
+            _ => "INFO"
         };
 
         return new InsightCardRowViewModel(
@@ -93,9 +83,7 @@ public sealed record InsightCardRowViewModel(
             card.MathDetail,
             card.CulpritSummary,
             !string.IsNullOrWhiteSpace(card.CulpritSummary),
-            label,
-            accent,
-            bg);
+            card.Severity,
+            label);
     }
 }
-

@@ -5,16 +5,29 @@ namespace Mochi.App.Services;
 public enum AppRoute
 {
     Dashboard,
-    Features,
     Processes,
+    Performance,
     Network,
+    Storage,
     Timeline,
     Usage,
     Alerts,
+    Cleanup,
+    Startup,
+    Features,
+    Report,
+    Settings,
+    // Legacy routes preserved for deep-link compatibility
     Battery,
     Gpu,
-    Report,
     Utilities
+}
+
+public enum PerformanceSection
+{
+    Gpu,
+    Battery,
+    Thermals
 }
 
 public interface INavigationService
@@ -23,11 +36,15 @@ public interface INavigationService
 
     event EventHandler<(int Pid, DateTime StartTimeUtc)>? ProcessInspectRequested;
 
+    event EventHandler<PerformanceSection>? PerformanceSectionRequested;
+
     event EventHandler<UtilitiesSubTab>? UtilitiesTabRequested;
 
     AppRoute CurrentRoute { get; }
 
     (int Pid, DateTime StartTimeUtc)? PendingProcessInspect { get; }
+
+    PerformanceSection? PendingPerformanceSection { get; }
 
     UtilitiesSubTab? PendingUtilitiesSubTab { get; }
 
@@ -35,9 +52,13 @@ public interface INavigationService
 
     void NavigateToProcess(int pid, DateTime startTimeUtc);
 
+    void NavigateToPerformance(PerformanceSection section);
+
     void NavigateToUtilities(UtilitiesSubTab subTab);
 
     void ClearPendingProcessInspect();
+
+    void ClearPendingPerformanceSection();
 
     void ClearPendingUtilitiesSubTab();
 }

@@ -1,0 +1,32 @@
+<UserControl x:Class="Mochi.App.Views.StoragePageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:views="clr-namespace:Mochi.App.Views"
+             Background="{DynamicResource BgCanvasBrush}">
+
+    <Grid Margin="24,18,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="STORAGE ANALYZER · VISUAL MAP, FOLDERS &amp; FILES" Style="{StaticResource PageEyebrowText}" />
+                <TextBlock Text="Storage" Style="{StaticResource PageTitleText}" Margin="0,2,0,0" />
+            </StackPanel>
+
+            <Button Click="OnOpenTempCleanerClick"
+                    HorizontalAlignment="Right" VerticalAlignment="Center"
+                    Style="{StaticResource SecondaryActionButton}">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconLucide Kind="Trash2" Width="13" Height="13" VerticalAlignment="Center" Margin="0,0,7,0" />
+                    <TextBlock Text="Smart Temp Cleaner →" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <views:StorageAnalyzerView Grid.Row="1" DataContext="{Binding StorageAnalyzer}" />
+    </Grid>
+</UserControl>

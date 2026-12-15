@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Mochi.App.Services;
 using Mochi.Core.Models;
 
 namespace Mochi.App.ViewModels;
@@ -9,24 +10,14 @@ public sealed record ProcessGroupHeaderItem(string Title);
 
 public sealed partial class ProcessRowViewModel : ObservableObject
 {
-    private static readonly SolidColorBrush CpuHotBrush = new(Color.FromRgb(0xF9, 0x73, 0x16));
-    private static readonly SolidColorBrush RamHotBrush = new(Color.FromRgb(0xF5, 0x9E, 0x0B));
-    private static readonly SolidColorBrush DiskHotBrush = new(Color.FromRgb(0xA3, 0xE6, 0x35));
-
-    private static readonly SolidColorBrush PriorityLowBrush = new(Color.FromRgb(0x60, 0xA5, 0xFA));
-    private static readonly SolidColorBrush PriorityBelowBrush = new(Color.FromRgb(0x38, 0xBD, 0xF8));
-    private static readonly SolidColorBrush PriorityNormalBrush = new(Color.FromRgb(0x9C, 0xA3, 0xAF));
-    private static readonly SolidColorBrush PriorityAboveBrush = new(Color.FromRgb(0xFB, 0xBF, 0x24));
-    private static readonly SolidColorBrush PriorityHighBrush = new(Color.FromRgb(0xF9, 0x73, 0x16));
-
-    private static readonly SolidColorBrush AppBadgeBg = new(Color.FromRgb(0x28, 0x34, 0x42));
-    private static readonly SolidColorBrush BgBadgeBg = new(Color.FromRgb(0x23, 0x26, 0x2D));
+    private ThemePalette _palette = ThemePalette.Dark;
+    private bool _isCpuHot;
 
     [ObservableProperty] private int _pid;
     [ObservableProperty] private int _parentPid;
     [ObservableProperty] private DateTime _startTimeUtc;
     [ObservableProperty] private string _initial = "?";
-    [ObservableProperty] private Brush _badgeBackground = BgBadgeBg;
+    [ObservableProperty] private Brush _badgeBackground = ThemePalette.Dark.ElevatedBrush;
     [ObservableProperty] private ImageSource? _appIcon;
     [ObservableProperty] private string _name = string.Empty;
     [ObservableProperty] private string _executablePath = string.Empty;
@@ -40,7 +31,7 @@ public sealed partial class ProcessRowViewModel : ObservableObject
     [ObservableProperty] private bool _isDiskHot;
     [ObservableProperty] private ProcessPriorityLevel _priority;
     [ObservableProperty] private string _priorityText = "Normal";
-    [ObservableProperty] private Brush _priorityBrush = PriorityNormalBrush;
+    [ObservableProperty] private Brush _priorityBrush = ThemePalette.Dark.TextSecondaryBrush;
     [ObservableProperty] private int _threadCount;
     [ObservableProperty] private int _handleCount;
     [ObservableProperty] private string _startedTimeText = "--:--";
@@ -49,7 +40,7 @@ public sealed partial class ProcessRowViewModel : ObservableObject
     [ObservableProperty] private bool _isProtectedSystemProcess;
     [ObservableProperty] private string _hotBadgeText = string.Empty;
     [ObservableProperty] private bool _hasHotBadge;
-    [ObservableProperty] private Brush _hotBadgeBrush = RamHotBrush;
+    [ObservableProperty] private Brush _hotBadgeBrush = ThemePalette.Dark.AccentWarningBrush;
 
     // Phase 4 Process Tree properties
     [ObservableProperty] private bool _isTreeModeRow;
@@ -68,23 +59,26 @@ public sealed partial class ProcessRowViewModel : ObservableObject
 
     public (int Pid, DateTime StartTimeUtc) Identity => (Pid, StartTimeUtc);
 
-    public ProcessRowViewModel(ProcessSnapshot snapshot)
+    public ProcessRowViewModel(ProcessSnapshot snapshot, ThemePalette? palette = null)
     {
-        UpdateFrom(snapshot);
+        UpdateFrom(snapshot, palette);
     }
 
-    public void UpdateFrom(ProcessSnapshot snapshot)
+    public void UpdateFrom(ProcessSnapshot snapshot, ThemePalette? palette = null)
     {
+        if (palette is not null)
+            _palette = palette;
+
         Pid = snapshot.Pid;
         ParentPid = snapshot.ParentPid;
         StartTimeUtc = snapshot.StartTimeUtc;
         Name = snapshot.Name;
         Initial = string.IsNullOrEmpty(snapshot.Name) ? "?" : char.ToUpperInvariant(snapshot.Name[0]).ToString();
-        BadgeBackground = snapshot.HasVisibleWindow ? AppBadgeBg : BgBadgeBg;
         ExecutablePath = string.IsNullOrWhiteSpace(snapshot.ExecutablePath) ? "Protected or system process" : snapshot.ExecutablePath;
 
         CpuPercent = Math.Clamp(snapshot.CpuPercent, 0.0, 100.0);
         CpuText = $"{snapshot.CpuPercent:0.0}%";
+        _isCpuHot = snapshot.CpuPercent >= 25.0;
 
         WorkingSetBytes = snapshot.WorkingSetBytes;
         const double gb = 1024.0 * 1024.0 * 1024.0;
@@ -109,15 +103,6 @@ public sealed partial class ProcessRowViewModel : ObservableObject
             ProcessPriorityLevel.High => "High",
             _ => "Normal"
         };
-        PriorityBrush = snapshot.Priority switch
-        {
-            ProcessPriorityLevel.Low => PriorityLowBrush,
-            ProcessPriorityLevel.BelowNormal => PriorityBelowBrush,
-            ProcessPriorityLevel.Normal => PriorityNormalBrush,
-            ProcessPriorityLevel.AboveNormal => PriorityAboveBrush,
-            ProcessPriorityLevel.High => PriorityHighBrush,
-            _ => PriorityNormalBrush
-        };
 
         ThreadCount = snapshot.ThreadCount;
         HandleCount = snapshot.HandleCount;
@@ -128,22 +113,19 @@ public sealed partial class ProcessRowViewModel : ObservableObject
         ChildCount = snapshot.ChildCount;
         IsProtectedSystemProcess = snapshot.IsProtectedSystemProcess;
 
-        if (snapshot.CpuPercent >= 25.0)
+        if (_isCpuHot)
         {
             HotBadgeText = "HOT CPU";
-            HotBadgeBrush = CpuHotBrush;
             HasHotBadge = true;
         }
         else if (IsRamHot)
         {
             HotBadgeText = "HOT RAM";
-            HotBadgeBrush = RamHotBrush;
             HasHotBadge = true;
         }
         else if (IsDiskHot)
         {
             HotBadgeText = "HOT DISK";
-            HotBadgeBrush = DiskHotBrush;
             HasHotBadge = true;
         }
         else
@@ -151,6 +133,32 @@ public sealed partial class ProcessRowViewModel : ObservableObject
             HotBadgeText = string.Empty;
             HasHotBadge = false;
         }
+
+        ApplyTheme(_palette);
+    }
+
+    public void ApplyTheme(ThemePalette palette)
+    {
+        _palette = palette;
+        BadgeBackground = HasVisibleWindow ? palette.ProcessBadgeBrushes[0] : palette.ElevatedBrush;
+        PriorityBrush = Priority switch
+        {
+            ProcessPriorityLevel.Low => palette.AccentInfoBrush,
+            ProcessPriorityLevel.BelowNormal => palette.AccentRamBrush,
+            ProcessPriorityLevel.Normal => palette.TextSecondaryBrush,
+            ProcessPriorityLevel.AboveNormal => palette.AccentWarningBrush,
+            ProcessPriorityLevel.High => palette.AccentCpuBrush,
+            _ => palette.TextSecondaryBrush
+        };
+
+        if (_isCpuHot)
+            HotBadgeBrush = palette.AccentCpuBrush;
+        else if (IsRamHot)
+            HotBadgeBrush = palette.AccentWarningBrush;
+        else if (IsDiskHot)
+            HotBadgeBrush = palette.AccentDiskBrush;
+        else
+            HotBadgeBrush = palette.AccentWarningBrush;
     }
 
     public void ApplyTreeMetadata(ProcessTreeNode? treeNode, bool isCollapsed)

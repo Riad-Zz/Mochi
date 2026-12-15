@@ -13,7 +13,7 @@
         MouseLeftButtonDown="OnWindowMouseLeftButtonDown"
         MouseDoubleClick="OnWindowMouseDoubleClick">
 
-    <Border Background="#F0141518" BorderBrush="#2D3038" BorderThickness="1" CornerRadius="8">
+    <Border Background="{DynamicResource FloatingWindowBgBrush}" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" CornerRadius="8">
         <Grid Margin="11,8">
             <!-- Compact Single-Line Strip -->
             <Grid Visibility="{Binding IsCompactMode, Converter={StaticResource BoolToVis}}">
@@ -22,14 +22,14 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Ellipse Grid.Column="0" Width="6" Height="6" Fill="{StaticResource AccentCpuBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <Ellipse Grid.Column="0" Width="6" Height="6" Fill="{DynamicResource AccentCpuBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
                 <TextBlock Grid.Column="1" Text="{Binding CompactSummaryText}" Style="{StaticResource MonoValueText}"
                            FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
                     <Button Command="{Binding ToggleCompactModeCommand}" Content="⤢" ToolTip="Expand layout"
-                            Cursor="Hand" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextMutedBrush}" FontSize="11" Padding="4,0" />
+                            Cursor="Hand" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Padding="4,0" />
                     <Button Command="{Binding CloseCommand}" Content="×" ToolTip="Hide Mini Monitor"
-                            Cursor="Hand" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextMutedBrush}" FontSize="13" Padding="4,0" />
+                            Cursor="Hand" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMutedBrush}" FontSize="13" Padding="4,0" />
                 </StackPanel>
             </Grid>
 
@@ -52,16 +52,16 @@
                         <Image Source="pack://application:,,,/Assets/mochi-icon.png" Width="15" Height="15"
                                RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,6,0" />
                         <TextBlock Text="MOCHI" FontFamily="{StaticResource MonoFontFamily}" FontSize="10"
-                                   FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                                   FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Command="{Binding OpenMainDashboardCommand}" Content="↗" ToolTip="Open Main Window"
-                                Cursor="Hand" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Padding="4,0" />
+                                Cursor="Hand" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Padding="4,0" />
                         <Button Command="{Binding ToggleCompactModeCommand}" Content="⤡" ToolTip="Compact Strip"
-                                Cursor="Hand" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Padding="4,0" />
+                                Cursor="Hand" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Padding="4,0" />
                         <Button Command="{Binding CloseCommand}" Content="×" ToolTip="Hide Mini Monitor"
-                                Cursor="Hand" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" Padding="4,0" />
+                                Cursor="Hand" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Padding="4,0" />
                     </StackPanel>
                 </Grid>
 
@@ -79,10 +79,10 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <TextBlock Text="{Binding CpuText}" Style="{StaticResource MonoValueText}" FontSize="11" Foreground="{StaticResource AccentCpuBrush}" HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding CpuText}" Style="{StaticResource MonoValueText}" FontSize="11" Foreground="{DynamicResource AccentCpuBrush}" HorizontalAlignment="Right" />
                     </Grid>
                     <controls:SegmentedMeter Height="6" SegmentCount="24" Value="{Binding CpuPercent}" Maximum="100"
-                                             ActiveBrush="{StaticResource AccentCpuBrush}" InactiveBrush="{StaticResource MeterInactiveBrush}" />
+                                             ActiveBrush="{DynamicResource AccentCpuBrush}" InactiveBrush="{DynamicResource MeterInactiveBrush}" />
                 </StackPanel>
 
                 <!-- RAM -->
@@ -99,10 +99,10 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <TextBlock Text="{Binding RamText}" Style="{StaticResource MonoValueText}" FontSize="11" Foreground="{StaticResource AccentRamBrush}" HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding RamText}" Style="{StaticResource MonoValueText}" FontSize="11" Foreground="{DynamicResource AccentRamBrush}" HorizontalAlignment="Right" />
                     </Grid>
                     <controls:SegmentedMeter Height="6" SegmentCount="24" Value="{Binding RamPercent}" Maximum="100"
-                                             ActiveBrush="{StaticResource AccentRamBrush}" InactiveBrush="{StaticResource MeterInactiveBrush}" />
+                                             ActiveBrush="{DynamicResource AccentRamBrush}" InactiveBrush="{DynamicResource MeterInactiveBrush}" />
                 </StackPanel>
 
                 <!-- DISK -->
@@ -119,10 +119,10 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <TextBlock Text="{Binding DiskText}" Style="{StaticResource MonoValueText}" FontSize="11" Foreground="{StaticResource AccentDiskBrush}" HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding DiskText}" Style="{StaticResource MonoValueText}" FontSize="11" Foreground="{DynamicResource AccentDiskBrush}" HorizontalAlignment="Right" />
                     </Grid>
                     <controls:SegmentedMeter Height="6" SegmentCount="24" Value="{Binding DiskPercent}" Maximum="100"
-                                             ActiveBrush="{StaticResource AccentDiskBrush}" InactiveBrush="{StaticResource MeterInactiveBrush}" />
+                                             ActiveBrush="{DynamicResource AccentDiskBrush}" InactiveBrush="{DynamicResource MeterInactiveBrush}" />
                 </StackPanel>
 
                 <!-- GPU -->
@@ -139,10 +139,10 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <TextBlock Text="{Binding GpuText}" Style="{StaticResource MonoValueText}" FontSize="11" Foreground="#A78BFA" HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding GpuText}" Style="{StaticResource MonoValueText}" FontSize="11" Foreground="{DynamicResource AccentGpuBrush}" HorizontalAlignment="Right" />
                     </Grid>
                     <controls:SegmentedMeter Height="6" SegmentCount="24" Value="{Binding GpuPercent}" Maximum="100"
-                                             ActiveBrush="#A78BFA" InactiveBrush="{StaticResource MeterInactiveBrush}" />
+                                             ActiveBrush="{DynamicResource AccentGpuBrush}" InactiveBrush="{DynamicResource MeterInactiveBrush}" />
                 </StackPanel>
 
                 <!-- NET Down / Up -->
@@ -152,10 +152,10 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="{Binding NetDownText, StringFormat={}↓ {0}}" Style="{StaticResource MonoValueText}"
-                               FontSize="11" Foreground="{StaticResource AccentRamBrush}"
+                               FontSize="11" Foreground="{DynamicResource AccentRamBrush}"
                                Visibility="{Binding ShowNetDown, Converter={StaticResource BoolToVis}}" />
                     <TextBlock Grid.Column="1" Text="{Binding NetUpText, StringFormat={}↑ {0}}" Style="{StaticResource MonoValueText}"
-                               FontSize="11" Foreground="{StaticResource AccentCpuBrush}" HorizontalAlignment="Right"
+                               FontSize="11" Foreground="{DynamicResource AccentCpuBrush}" HorizontalAlignment="Right"
                                Visibility="{Binding ShowNetUp, Converter={StaticResource BoolToVis}}" />
                 </Grid>
 
@@ -163,7 +163,7 @@
                 <Grid Visibility="{Binding ShowBatteryRow, Converter={StaticResource BoolToVis}}" Margin="0,2,0,0">
                     <TextBlock Text="BAT" Style="{StaticResource MonoMutedText}" FontSize="10.5" />
                     <TextBlock Text="{Binding BatteryText}" Style="{StaticResource MonoValueText}" FontSize="11"
-                               Foreground="{StaticResource AccentDiskBrush}" HorizontalAlignment="Right" />
+                               Foreground="{DynamicResource AccentDiskBrush}" HorizontalAlignment="Right" />
                 </Grid>
             </StackPanel>
         </Grid>

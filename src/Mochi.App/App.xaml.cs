@@ -81,8 +81,9 @@ public partial class App : Application
                 services.AddSingleton<ITelemetryCoordinator>(sp => sp.GetRequiredService<TelemetryCoordinator>());
                 services.AddHostedService(sp => sp.GetRequiredService<TelemetryCoordinator>());
 
-                // UI Navigation, Icons, Mini Monitor, Tray & ViewModels
+                // UI Navigation, Theme, Icons, Mini Monitor, Tray & ViewModels
                 services.AddSingleton<INavigationService, NavigationService>();
+                services.AddSingleton<IThemeService, AppThemeService>();
                 services.AddSingleton<IProcessIconProvider, ProcessIconCache>();
                 services.AddSingleton<IMiniMonitorController, MiniMonitorController>();
                 services.AddSingleton<ITrayMonitorService, TrayMonitorService>();
@@ -90,6 +91,7 @@ public partial class App : Application
                 services.AddSingleton<DashboardViewModel>();
                 services.AddSingleton<FeaturesViewModel>();
                 services.AddSingleton<ProcessesViewModel>();
+                services.AddSingleton<PerformanceViewModel>();
                 services.AddSingleton<NetworkViewModel>();
                 services.AddSingleton<TimelineViewModel>();
                 services.AddSingleton<UsageViewModel>();
@@ -99,6 +101,7 @@ public partial class App : Application
                 services.AddSingleton<ReportViewModel>();
                 services.AddSingleton<UtilitiesViewModel>();
                 services.AddSingleton<StorageAnalyzerViewModel>();
+                services.AddSingleton<SettingsViewModel>();
                 services.AddSingleton<MiniMonitorViewModel>();
                 services.AddSingleton<TrayPopupViewModel>();
 
@@ -106,13 +109,18 @@ public partial class App : Application
                 services.AddSingleton<DashboardView>();
                 services.AddSingleton<FeaturesView>();
                 services.AddSingleton<ProcessesView>();
+                services.AddSingleton<PerformanceView>();
                 services.AddSingleton<NetworkView>();
+                services.AddSingleton<StoragePageView>();
                 services.AddSingleton<TimelineView>();
                 services.AddSingleton<UsageView>();
                 services.AddSingleton<AlertsView>();
                 services.AddSingleton<BatteryView>();
                 services.AddSingleton<GpuView>();
+                services.AddSingleton<CleanupView>();
+                services.AddSingleton<StartupView>();
                 services.AddSingleton<ReportView>();
+                services.AddSingleton<SettingsView>();
                 services.AddSingleton<UtilitiesView>();
                 services.AddSingleton<MainWindow>();
             })
@@ -124,6 +132,9 @@ public partial class App : Application
         base.OnStartup(e);
 
         await _host.StartAsync();
+
+        var themeService = _host.Services.GetRequiredService<IThemeService>();
+        await themeService.InitializeAsync();
 
         var mainWindow = _host.Services.GetRequiredService<MainWindow>();
         MainWindow = mainWindow;

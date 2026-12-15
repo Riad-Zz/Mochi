@@ -4,7 +4,7 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:views="clr-namespace:Mochi.App.Views"
-             Background="{StaticResource BgCanvasBrush}">
+             Background="{DynamicResource BgCanvasBrush}">
 
     <Grid Margin="26,20,26,24">
         <Grid.RowDefinitions>
@@ -23,7 +23,7 @@
                 <Border Style="{StaticResource HeaderPillBorder}" Padding="12,0" Margin="0,0,10,0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="Keep running in tray" FontFamily="{StaticResource UiFontFamily}"
-                                   FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                   FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
                                    VerticalAlignment="Center" Margin="0,0,10,0" />
                         <ui:ToggleSwitch IsChecked="{Binding MinimizeToTray, Mode=TwoWay}" />
                     </StackPanel>
@@ -53,43 +53,35 @@
                 </Grid.RowDefinitions>
 
                 <Grid Grid.Row="0" Margin="0,0,0,12">
-                    <Border Background="{StaticResource BgRecessedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                    <Border Background="{DynamicResource BgRecessedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                             BorderThickness="1" CornerRadius="6" Height="34" Width="300" HorizontalAlignment="Left" Padding="10,0">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <iconPacks:PackIconLucide Kind="Search" Width="13" Height="13" Foreground="{StaticResource TextMutedBrush}"
+                            <iconPacks:PackIconLucide Kind="Search" Width="13" Height="13" Foreground="{DynamicResource TextMutedBrush}"
                                                       VerticalAlignment="Center" Margin="0,0,8,0" />
                             <TextBox Grid.Column="1" Text="{Binding StartupSearchText, UpdateSourceTrigger=PropertyChanged}"
                                      Background="Transparent" BorderThickness="0"
-                                     Foreground="{StaticResource TextPrimaryBrush}" CaretBrush="{StaticResource AccentCpuBrush}"
+                                     Foreground="{DynamicResource TextPrimaryBrush}" CaretBrush="{DynamicResource AccentCpuBrush}"
                                      FontFamily="{StaticResource UiFontFamily}" FontSize="12.5" VerticalContentAlignment="Center" />
                         </Grid>
                     </Border>
 
-                    <Button Command="{Binding RefreshStartupCommand}" HorizontalAlignment="Right" Cursor="Hand">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border Style="{StaticResource HeaderPillBorder}" Padding="14,0">
-                                    <TextBlock Text="Refresh entries" FontFamily="{StaticResource UiFontFamily}" FontSize="12"
-                                               Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
-                                </Border>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
+                    <Button Content="Refresh entries" Command="{Binding RefreshStartupCommand}"
+                            Style="{StaticResource SecondaryActionButton}" HorizontalAlignment="Right" />
                 </Grid>
 
-                <Border Grid.Row="1" Background="#18150E" BorderBrush="#92400E" BorderThickness="1" CornerRadius="6"
+                <Border Grid.Row="1" Style="{StaticResource WarningBannerBorder}"
                         Padding="12,9" Margin="0,0,0,10"
                         Visibility="{Binding HasStartupFeedback, Converter={StaticResource BoolToVis}}">
                     <Grid>
                         <TextBlock Text="{Binding StartupFeedback}" FontFamily="{StaticResource UiFontFamily}" FontSize="12"
-                                   Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                   Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
                         <Button Content="Restart as Administrator" Command="{Binding RestartAsAdminCommand}"
-                                HorizontalAlignment="Right" Padding="10,5" Background="{StaticResource AccentAlertBrush}"
-                                Foreground="#0B0C0E" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"
+                                HorizontalAlignment="Right" Style="{StaticResource PrimaryActionButton}"
+                                Padding="10,5" FontSize="11.5"
                                 Visibility="{Binding StartupNeedsElevation, Converter={StaticResource BoolToVis}}" />
                     </Grid>
                 </Border>
@@ -98,7 +90,7 @@
                     <ItemsControl ItemsSource="{Binding StartupEntries}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="#1D1F25" BorderThickness="0,1,0,0" Padding="0,10">
+                                <Border Style="{StaticResource RowDividerBorder}" Padding="0,10">
                                     <Grid VerticalAlignment="Center">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="210" />
@@ -117,11 +109,12 @@
 
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding SourceLocation}" FontFamily="{StaticResource MonoFontFamily}"
-                                                       FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
-                                            <Border Background="#2A1F0E" CornerRadius="4" Padding="5,2" Margin="6,0,0,0"
+                                                       FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                                            <Border Background="{DynamicResource WarningSurfaceBgBrush}" BorderBrush="{DynamicResource WarningSurfaceBorderBrush}"
+                                                    BorderThickness="1" CornerRadius="4" Padding="5,2" Margin="6,0,0,0"
                                                     Visibility="{Binding RequiresElevation, Converter={StaticResource BoolToVis}}">
                                                 <TextBlock Text="ADMIN" FontFamily="{StaticResource MonoFontFamily}" FontSize="9.5"
-                                                           Foreground="{StaticResource AccentAlertBrush}" />
+                                                           Foreground="{DynamicResource AccentAlertBrush}" />
                                             </Border>
                                         </StackPanel>
 
@@ -152,44 +145,21 @@
                         <TextBlock Text="RECOVERABLE TEMPORARY FILES" Style="{StaticResource PageEyebrowText}" />
                         <TextBlock Text="{Binding RecoverableSizeText}" Style="{StaticResource HeroNumberText}" Margin="0,4,0,4" />
                         <TextBlock Text="{Binding ScanSummaryText}" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5"
-                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Button Command="{Binding ScanTempCommand}" Cursor="Hand" Margin="0,0,8,0">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border Style="{StaticResource HeaderPillBorder}" Padding="14,0">
-                                        <TextBlock Text="Scan Temp Folders" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5"
-                                                   Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
-                                    </Border>
-                                </ControlTemplate>
-                            </Button.Template>
-                        </Button>
+                        <Button Content="Scan Temp Folders" Command="{Binding ScanTempCommand}"
+                                Style="{StaticResource SecondaryActionButton}" FontSize="12.5" Padding="14,9" Margin="0,0,8,0" />
 
-                        <Button Command="{Binding CleanTempCommand}" Cursor="Hand" Margin="0,0,8,0">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border Background="#FA7A2E" CornerRadius="6" Padding="16,9">
-                                        <TextBlock Text="Clean Eligible Files" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5"
-                                                   FontWeight="SemiBold" Foreground="#0B0C0E" />
-                                    </Border>
-                                </ControlTemplate>
-                            </Button.Template>
-                        </Button>
+                        <Button Content="Clean Eligible Files" Command="{Binding CleanTempCommand}"
+                                Style="{StaticResource PrimaryActionButton}" FontSize="12.5" Padding="16,9" Margin="0,0,8,0" />
 
-                        <Button Command="{Binding RetryLockedFilesCommand}" Cursor="Hand"
-                                Visibility="{Binding HasLockedFiles, Converter={StaticResource BoolToVis}}">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border Background="#201E19" BorderBrush="{StaticResource AccentAlertBrush}" BorderThickness="1"
-                                            CornerRadius="6" Padding="14,9">
-                                        <TextBlock Text="Retry Locked Files" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5"
-                                                   Foreground="{StaticResource AccentAlertBrush}" />
-                                    </Border>
-                                </ControlTemplate>
-                            </Button.Template>
-                        </Button>
+                        <Button Content="Retry Locked Files" Command="{Binding RetryLockedFilesCommand}"
+                                Style="{StaticResource SecondaryActionButton}"
+                                Foreground="{DynamicResource AccentAlertBrush}" BorderBrush="{DynamicResource WarningSurfaceBorderBrush}"
+                                FontSize="12.5" Padding="14,9"
+                                Visibility="{Binding HasLockedFiles, Converter={StaticResource BoolToVis}}" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -204,26 +174,26 @@
                     </Grid.RowDefinitions>
 
                     <!-- Clean Summary Feedback -->
-                    <Border Grid.Row="0" Background="#141815" BorderBrush="#365314" BorderThickness="1" CornerRadius="6"
+                    <Border Grid.Row="0" Style="{StaticResource SuccessBannerBorder}"
                             Padding="12,9" Margin="0,0,0,10"
                             Visibility="{Binding HasCleanFeedback, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="{Binding CleanFeedbackText}" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5"
-                                   Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                                   Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
                     </Border>
 
                     <!-- Locked Files Alert Panel (shown when any files could not be deleted) -->
-                    <Border Grid.Row="1" Background="#191510" BorderBrush="#92400E" BorderThickness="1" CornerRadius="6"
+                    <Border Grid.Row="1" Style="{StaticResource WarningBannerBorder}"
                             Padding="12,10" Margin="0,0,0,12"
                             Visibility="{Binding HasLockedFiles, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
                             <TextBlock Text="Locked files (close the holding app and click Retry)"
-                                       FontFamily="{StaticResource MonoFontFamily}" FontSize="11" Foreground="{StaticResource AccentAlertBrush}"
+                                       FontFamily="{StaticResource MonoFontFamily}" FontSize="11" Foreground="{DynamicResource AccentAlertBrush}"
                                        Margin="0,0,0,6" />
                             <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemsSource="{Binding LockedFiles}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="#262018" BorderThickness="0,1,0,0" Padding="0,6">
+                                            <Border Style="{StaticResource RowDividerBorder}" Padding="0,6">
                                                 <Grid VerticalAlignment="Center">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="200" />
@@ -234,19 +204,12 @@
                                                     <TextBlock Grid.Column="0" Text="{Binding FileName}" Style="{StaticResource MonoValueText}"
                                                                TextTrimming="CharacterEllipsis" ToolTip="{Binding FilePath}" />
                                                     <TextBlock Grid.Column="1" Text="{Binding LockReason}" Style="{StaticResource MonoMutedText}"
-                                                               Foreground="{StaticResource AccentAlertBrush}" Margin="10,0" TextTrimming="CharacterEllipsis" />
-                                                    <Button Grid.Column="2"
+                                                               Foreground="{DynamicResource AccentAlertBrush}" Margin="10,0" TextTrimming="CharacterEllipsis" />
+                                                    <Button Grid.Column="2" Content="Inspect process →"
                                                             Command="{Binding DataContext.InspectLockingProcessCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}"
-                                                            Visibility="{Binding CanInspectPid, Converter={StaticResource BoolToVis}}"
-                                                            Cursor="Hand" Background="Transparent" BorderThickness="0">
-                                                        <Button.Template>
-                                                            <ControlTemplate TargetType="Button">
-                                                                <TextBlock Text="Inspect process →" FontFamily="{StaticResource UiFontFamily}"
-                                                                           FontSize="11.5" Foreground="{StaticResource AccentCpuBrush}" />
-                                                            </ControlTemplate>
-                                                        </Button.Template>
-                                                    </Button>
+                                                            Style="{StaticResource LinkActionButton}" FontSize="11.5"
+                                                            Visibility="{Binding CanInspectPid, Converter={StaticResource BoolToVis}}" />
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
@@ -264,10 +227,10 @@
                         </StackPanel>
 
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <Border Background="{StaticResource BgRecessedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                            <Border Background="{DynamicResource BgRecessedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                                     BorderThickness="1" CornerRadius="5" Padding="8,3" Margin="0,0,8,0" Width="180">
                                 <TextBox Text="{Binding TempSearchText, UpdateSourceTrigger=PropertyChanged}"
-                                         Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}"
+                                         Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextPrimaryBrush}"
                                          FontFamily="{StaticResource UiFontFamily}" FontSize="11.5" ToolTip="Filter scanned temp files" />
                             </Border>
 
@@ -275,27 +238,12 @@
                                       SelectedItem="{Binding SelectedTempCategory, Mode=TwoWay}"
                                       Width="125" FontFamily="{StaticResource MonoFontFamily}" FontSize="11" Margin="0,0,8,0" />
 
-                            <Button Command="{Binding SelectAllTempFilesCommand}" Cursor="Hand" Margin="0,0,6,0">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border Style="{StaticResource HeaderPillBorder}" Padding="10,0">
-                                            <TextBlock Text="Select All" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
-                                                       Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
-                                        </Border>
-                                    </ControlTemplate>
-                                </Button.Template>
-                            </Button>
+                            <Button Content="Select All" Command="{Binding SelectAllTempFilesCommand}"
+                                    Style="{StaticResource SecondaryActionButton}" FontSize="11.5" Padding="10,5" Margin="0,0,6,0" />
 
-                            <Button Command="{Binding UnselectAllTempFilesCommand}" Cursor="Hand">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border Style="{StaticResource HeaderPillBorder}" Padding="10,0">
-                                            <TextBlock Text="Clear All" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
-                                                       Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                                        </Border>
-                                    </ControlTemplate>
-                                </Button.Template>
-                            </Button>
+                            <Button Content="Clear All" Command="{Binding UnselectAllTempFilesCommand}"
+                                    Style="{StaticResource SecondaryActionButton}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                    FontSize="11.5" Padding="10,5" />
                         </StackPanel>
                     </Grid>
 
@@ -323,7 +271,7 @@
                         </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="#1D1F25" BorderThickness="0,1,0,0" Padding="4,8">
+                                <Border Style="{StaticResource RowDividerBorder}" Padding="4,8">
                                     <Grid VerticalAlignment="Center">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
@@ -335,7 +283,8 @@
                                         </Grid.ColumnDefinitions>
 
                                         <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                                  VerticalAlignment="Center" Margin="0,0,10,0" Cursor="Hand" />
+                                                  Style="{StaticResource CompactCheckBoxStyle}"
+                                                  Margin="0,0,10,0" />
 
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
                                             <TextBlock Text="{Binding FileName}" Style="{StaticResource MonoValueText}"
@@ -344,31 +293,22 @@
                                                        FontSize="10" TextTrimming="CharacterEllipsis" ToolTip="{Binding FullPath}" />
                                         </StackPanel>
 
-                                        <Border Grid.Column="2" Background="#1A1D24" BorderBrush="#2A2E38" BorderThickness="1"
+                                        <Border Grid.Column="2" Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1"
                                                 CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding CategoryLabel}" FontFamily="{StaticResource MonoFontFamily}" FontSize="10"
-                                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
                                         </Border>
 
                                         <TextBlock Grid.Column="3" Text="{Binding ModifiedDateText}" Style="{StaticResource MonoMutedText}"
                                                    FontSize="10.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
 
                                         <TextBlock Grid.Column="4" Text="{Binding SizeText}" Style="{StaticResource MonoValueText}"
-                                                   Foreground="{StaticResource AccentCpuBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                   Foreground="{DynamicResource AccentCpuBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
 
-                                        <Button Grid.Column="5"
+                                        <Button Grid.Column="5" Content="Locate"
                                                 Command="{Binding DataContext.OpenTempFileLocationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding}" Cursor="Hand" ToolTip="Locate in Explorer">
-                                            <Button.Template>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
-                                                            BorderThickness="1" CornerRadius="4" Padding="8,4">
-                                                        <TextBlock Text="Locate" FontFamily="{StaticResource UiFontFamily}" FontSize="11"
-                                                                   Foreground="{StaticResource TextPrimaryBrush}" />
-                                                    </Border>
-                                                </ControlTemplate>
-                                            </Button.Template>
-                                        </Button>
+                                                CommandParameter="{Binding}" Style="{StaticResource SecondaryActionButton}"
+                                                FontSize="11" Padding="8,4" ToolTip="Locate in Explorer" />
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -389,32 +329,15 @@
 
                 <Grid Grid.Row="0" Margin="0,0,0,14">
                     <TextBlock Text="Hardware temperatures" Style="{StaticResource CardTitleText}" VerticalAlignment="Center" />
-                    <Button Command="{Binding RefreshThermalsCommand}" HorizontalAlignment="Right" Cursor="Hand">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border Style="{StaticResource HeaderPillBorder}" Padding="14,0">
-                                    <TextBlock Text="Refresh sensors" FontFamily="{StaticResource UiFontFamily}" FontSize="12"
-                                               Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
-                                </Border>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
+                    <Button Content="Refresh sensors" Command="{Binding RefreshThermalsCommand}"
+                            Style="{StaticResource SecondaryActionButton}" HorizontalAlignment="Right" />
                 </Grid>
 
-                <Border Grid.Row="1" Background="#17140D" BorderBrush="#92400E" BorderThickness="1" CornerRadius="6"
-                        Padding="16" VerticalAlignment="Top">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ThermalsSupported}" Value="False">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
+                <Border Grid.Row="1" Style="{StaticResource WarningBannerBorder}"
+                        Padding="16" VerticalAlignment="Top"
+                        Visibility="{Binding ThermalsSupported, Converter={StaticResource InverseBoolToVis}}">
                     <TextBlock Text="{Binding ThermalDiagnosticText}" FontFamily="{StaticResource UiFontFamily}"
-                               FontSize="13" Foreground="{StaticResource AccentAlertBrush}" TextWrapping="Wrap" />
+                               FontSize="13" Foreground="{DynamicResource AccentAlertBrush}" TextWrapping="Wrap" />
                 </Border>
 
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
@@ -422,13 +345,13 @@
                     <ItemsControl ItemsSource="{Binding ThermalReadings}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="#1D1F25" BorderThickness="0,1,0,0" Padding="0,10">
+                                <Border Style="{StaticResource RowDividerBorder}" Padding="0,10">
                                     <Grid>
                                         <TextBlock Text="{Binding SensorName}" Style="{StaticResource MonoValueText}" />
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                             <TextBlock Text="{Binding Category}" Style="{StaticResource MonoMutedText}" Margin="0,0,18,0" />
                                             <TextBlock Text="{Binding TemperatureText}" Style="{StaticResource MonoValueText}"
-                                                       Foreground="{StaticResource AccentCpuBrush}" FontWeight="SemiBold" />
+                                                       Foreground="{DynamicResource AccentCpuBrush}" FontWeight="SemiBold" />
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -458,41 +381,41 @@
                             <StackPanel>
                                 <TextBlock Text="Floating Mini Monitor" Style="{StaticResource CardTitleText}" />
                                 <TextBlock Text="Compact always-on-top overlay sharing the live telemetry loop"
-                                           FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                           FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
                             </StackPanel>
                             <ui:ToggleSwitch IsChecked="{Binding MiniEnabled, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                         </Grid>
 
                         <Grid Margin="0,0,0,10">
-                            <TextBlock Text="Always on top" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="Always on top" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
                             <ui:ToggleSwitch IsChecked="{Binding MiniAlwaysOnTop, Mode=TwoWay}" HorizontalAlignment="Right" />
                         </Grid>
                         <Grid Margin="0,0,0,10">
-                            <TextBlock Text="Compact single-line layout" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="Compact single-line layout" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
                             <ui:ToggleSwitch IsChecked="{Binding MiniCompactMode, Mode=TwoWay}" HorizontalAlignment="Right" />
                         </Grid>
                         <Grid Margin="0,0,0,10">
-                            <TextBlock Text="Hide metric labels (meters only)" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="Hide metric labels (meters only)" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
                             <ui:ToggleSwitch IsChecked="{Binding MiniHideLabels, Mode=TwoWay}" HorizontalAlignment="Right" />
                         </Grid>
                         <Grid Margin="0,0,0,10">
-                            <TextBlock Text="Click-through mode (advanced — disable from tray popup)" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="Click-through mode (advanced — disable from tray popup)" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
                             <ui:ToggleSwitch IsChecked="{Binding MiniClickThrough, Mode=TwoWay}" HorizontalAlignment="Right" />
                         </Grid>
                         <Grid Margin="0,0,0,12">
-                            <TextBlock Text="Open Dashboard on double-click" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="Open Dashboard on double-click" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
                             <ui:ToggleSwitch IsChecked="{Binding MiniOpenDashboardOnClick, Mode=TwoWay}" HorizontalAlignment="Right" />
                         </Grid>
 
                         <Grid Margin="0,0,0,4">
-                            <TextBlock Text="Transparency (Opacity)" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock Text="Transparency (Opacity)" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" />
                             <TextBlock Text="{Binding MiniOpacity, StringFormat={}{0:P0}}" Style="{StaticResource MonoValueText}" HorizontalAlignment="Right" />
                         </Grid>
                         <Slider Minimum="0.35" Maximum="1.0" TickFrequency="0.05" IsSnapToTickEnabled="True"
                                 Value="{Binding MiniOpacity, Mode=TwoWay}" Margin="0,0,0,12" />
 
                         <Grid Margin="0,0,0,14">
-                            <TextBlock Text="UI Refresh Frequency" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="UI Refresh Frequency" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
                             <ComboBox ItemsSource="{Binding MiniRefreshOptions}" SelectedItem="{Binding MiniRefreshMs, Mode=TwoWay}"
                                       HorizontalAlignment="Right" Width="120" FontFamily="{StaticResource MonoFontFamily}">
                                 <ComboBox.ItemTemplate>
@@ -505,25 +428,18 @@
 
                         <TextBlock Text="DISPLAYED METRICS" Style="{StaticResource MonoMutedText}" FontSize="10.5" Margin="0,0,0,8" />
                         <WrapPanel Margin="0,0,0,14">
-                            <CheckBox Content="CPU" IsChecked="{Binding MiniShowCpu, Mode=TwoWay}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,16,6" />
-                            <CheckBox Content="RAM" IsChecked="{Binding MiniShowRam, Mode=TwoWay}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,16,6" />
-                            <CheckBox Content="Disk" IsChecked="{Binding MiniShowDisk, Mode=TwoWay}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,16,6" />
-                            <CheckBox Content="GPU" IsChecked="{Binding MiniShowGpu, Mode=TwoWay}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,16,6" />
-                            <CheckBox Content="Net ↓" IsChecked="{Binding MiniShowNetDown, Mode=TwoWay}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,16,6" />
-                            <CheckBox Content="Net ↑" IsChecked="{Binding MiniShowNetUp, Mode=TwoWay}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,16,6" />
-                            <CheckBox Content="Battery" IsChecked="{Binding MiniShowBattery, Mode=TwoWay}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,16,6" />
+                            <CheckBox Content="CPU" IsChecked="{Binding MiniShowCpu, Mode=TwoWay}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,16,6" />
+                            <CheckBox Content="RAM" IsChecked="{Binding MiniShowRam, Mode=TwoWay}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,16,6" />
+                            <CheckBox Content="Disk" IsChecked="{Binding MiniShowDisk, Mode=TwoWay}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,16,6" />
+                            <CheckBox Content="GPU" IsChecked="{Binding MiniShowGpu, Mode=TwoWay}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,16,6" />
+                            <CheckBox Content="Net ↓" IsChecked="{Binding MiniShowNetDown, Mode=TwoWay}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,16,6" />
+                            <CheckBox Content="Net ↑" IsChecked="{Binding MiniShowNetUp, Mode=TwoWay}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,16,6" />
+                            <CheckBox Content="Battery" IsChecked="{Binding MiniShowBattery, Mode=TwoWay}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,16,6" />
                         </WrapPanel>
 
-                        <Button Command="{Binding RestoreMiniDefaultsCommand}" HorizontalAlignment="Left" Cursor="Hand">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border Style="{StaticResource HeaderPillBorder}" Padding="14,0">
-                                        <TextBlock Text="Restore Default Position &amp; Size" FontFamily="{StaticResource UiFontFamily}" FontSize="12"
-                                                   Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
-                                    </Border>
-                                </ControlTemplate>
-                            </Button.Template>
-                        </Button>
+                        <Button Content="Restore Default Position &amp; Size"
+                                Command="{Binding RestoreMiniDefaultsCommand}"
+                                Style="{StaticResource SecondaryActionButton}" HorizontalAlignment="Left" />
                     </StackPanel>
                 </Border>
 
@@ -532,21 +448,20 @@
                     <StackPanel>
                         <TextBlock Text="System Tray Monitor" Style="{StaticResource CardTitleText}" Margin="0,0,0,6" />
                         <TextBlock Text="Left-click the tray icon to open live CPU, RAM, Disk, GPU, Network, Battery &amp; quick controls."
-                                   FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                   FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
                                    TextWrapping="Wrap" Margin="0,0,0,14" />
 
                         <Grid Margin="0,0,0,14">
                             <TextBlock Text="Tray Icon Indicator Mode" FontFamily="{StaticResource UiFontFamily}" FontSize="13"
-                                       Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                       Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
                             <ComboBox ItemsSource="{Binding TrayIconModes}" SelectedItem="{Binding SelectedTrayIconMode, Mode=TwoWay}"
                                       HorizontalAlignment="Right" Width="135" FontFamily="{StaticResource MonoFontFamily}" />
                         </Grid>
 
-                        <Border Background="{StaticResource BgRecessedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
-                                BorderThickness="1" CornerRadius="6" Padding="12,10">
+                        <Border Style="{StaticResource RecessedWellBorder}" Padding="12,10">
                             <TextBlock Text="Brand renders the Mochi ring; CpuPercent and RamPercent render a live numeric percentage and gauge directly in the Windows notification area."
                                        FontFamily="{StaticResource UiFontFamily}" FontSize="11.5"
-                                       Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
+                                       Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
                         </Border>
                     </StackPanel>
                 </Border>
@@ -567,11 +482,11 @@
 
                 <!-- Left: Data Retention, Sampling & History Wipe -->
                 <StackPanel Grid.Column="0">
-                    <Border Background="#131914" BorderBrush="#365314" BorderThickness="1" CornerRadius="6"
+                    <Border Style="{StaticResource SuccessBannerBorder}"
                             Padding="12,8" Margin="0,0,0,12"
                             Visibility="{Binding HasPrivacyFeedback, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="{Binding PrivacyFeedbackText}" FontFamily="{StaticResource MonoFontFamily}"
-                                   FontSize="11.5" Foreground="{StaticResource AccentDiskBrush}" TextWrapping="Wrap" />
+                                   FontSize="11.5" Foreground="{DynamicResource AccentSuccessBrush}" TextWrapping="Wrap" />
                     </Border>
 
                     <Border Style="{StaticResource TelemetryCardBorder}" Margin="0,0,0,14">
@@ -580,8 +495,8 @@
 
                             <Grid Margin="0,0,0,12">
                                 <StackPanel>
-                                    <TextBlock Text="Local History Retention" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" />
-                                    <TextBlock Text="Automatically prunes older timeline, network, battery &amp; alert logs" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock Text="Local History Retention" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Text="Automatically prunes older timeline, network, battery &amp; alert logs" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </StackPanel>
                                 <ComboBox ItemsSource="{Binding RetentionDayOptions}" SelectedItem="{Binding SelectedRetentionDays, Mode=TwoWay}"
                                           HorizontalAlignment="Right" VerticalAlignment="Center" Width="125" FontFamily="{StaticResource MonoFontFamily}">
@@ -593,8 +508,8 @@
 
                             <Grid Margin="0,0,0,14">
                                 <StackPanel>
-                                    <TextBlock Text="Unified Polling Interval" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" />
-                                    <TextBlock Text="Shared timer used by Dashboard, Mini Monitor &amp; System Tray" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock Text="Unified Polling Interval" FontFamily="{StaticResource UiFontFamily}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Text="Shared timer used by Dashboard, Mini Monitor &amp; System Tray" FontFamily="{StaticResource UiFontFamily}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </StackPanel>
                                 <ComboBox ItemsSource="{Binding SamplingIntervalOptions}" SelectedItem="{Binding SelectedSamplingIntervalMs, Mode=TwoWay}"
                                           HorizontalAlignment="Right" VerticalAlignment="Center" Width="125" FontFamily="{StaticResource MonoFontFamily}">
@@ -604,25 +519,18 @@
                                 </ComboBox>
                             </Grid>
 
-                            <Button Command="{Binding PruneExpiredHistoryCommand}" HorizontalAlignment="Left" Cursor="Hand">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border Style="{StaticResource HeaderPillBorder}" Padding="14,0">
-                                            <TextBlock Text="Run Retention Cleanup Now" FontFamily="{StaticResource UiFontFamily}" FontSize="12"
-                                                       Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
-                                        </Border>
-                                    </ControlTemplate>
-                                </Button.Template>
-                            </Button>
+                            <Button Content="Run Retention Cleanup Now"
+                                    Command="{Binding PruneExpiredHistoryCommand}"
+                                    Style="{StaticResource SecondaryActionButton}" HorizontalAlignment="Left" />
                         </StackPanel>
                     </Border>
 
                     <!-- Clear All Local History with Typed Confirmation -->
-                    <Border Background="#1B1214" BorderBrush="#7F1D1D" BorderThickness="1" CornerRadius="8" Padding="18,16">
+                    <Border Style="{StaticResource DangerBannerBorder}" CornerRadius="8" Padding="18,16">
                         <StackPanel>
-                            <TextBlock Text="Clear All Local History" Style="{StaticResource CardTitleText}" Foreground="{StaticResource AccentDangerBrush}" Margin="0,0,0,4" />
+                            <TextBlock Text="Clear All Local History" Style="{StaticResource CardTitleText}" Foreground="{DynamicResource AccentDangerBrush}" Margin="0,0,0,4" />
                             <TextBlock Text="Permanently deletes local timeline samples, network usage, battery history, app usage sessions, and alert logs. Configured rules and preferences are kept."
-                                       FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                       FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
                                        TextWrapping="Wrap" Margin="0,0,0,12" />
 
                             <Grid>
@@ -632,22 +540,15 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
-                                <Border Grid.Column="0" Background="{StaticResource BgRecessedBrush}" BorderBrush="#571B1E" BorderThickness="1" CornerRadius="6" Padding="10,4">
+                                <Border Grid.Column="0" Background="{DynamicResource BgRecessedBrush}" BorderBrush="{DynamicResource DangerSurfaceBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10,4">
                                     <TextBox Text="{Binding ClearHistoryConfirmationText, UpdateSourceTrigger=PropertyChanged}"
-                                             Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}"
+                                             Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextPrimaryBrush}"
                                              FontFamily="{StaticResource MonoFontFamily}" FontSize="12" ToolTip="Type CLEAR to enable deletion" />
                                 </Border>
 
-                                <Button Grid.Column="2" Command="{Binding ClearAllLocalHistoryCommand}" Cursor="Hand">
-                                    <Button.Template>
-                                        <ControlTemplate TargetType="Button">
-                                            <Border Background="#DC2626" CornerRadius="6" Padding="14,8">
-                                                <TextBlock Text="Clear All History (Type CLEAR)" FontFamily="{StaticResource UiFontFamily}" FontSize="12"
-                                                           FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" />
-                                            </Border>
-                                        </ControlTemplate>
-                                    </Button.Template>
-                                </Button>
+                                <Button Grid.Column="2" Content="Clear All History (Type CLEAR)"
+                                        Command="{Binding ClearAllLocalHistoryCommand}"
+                                        Style="{StaticResource DangerActionButton}" Padding="14,8" />
                             </Grid>
                         </StackPanel>
                     </Border>
@@ -658,27 +559,27 @@
                     <StackPanel>
                         <TextBlock Text="Privacy, Security &amp; Hardware Audit" Style="{StaticResource CardTitleText}" Margin="0,0,0,10" />
 
-                        <Border Background="{StaticResource BgRecessedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="12,9" Margin="0,0,0,8">
+                        <Border Style="{StaticResource RecessedWellBorder}" Padding="12,9" Margin="0,0,0,8">
                             <StackPanel>
-                                <TextBlock Text="LOCAL-ONLY STORAGE" Style="{StaticResource MonoMutedText}" FontSize="10" Foreground="{StaticResource AccentDiskBrush}" />
+                                <TextBlock Text="LOCAL-ONLY STORAGE" Style="{StaticResource MonoMutedText}" FontSize="10" Foreground="{DynamicResource AccentDiskBrush}" />
                                 <TextBlock Text="All SQLite telemetry remains in %LocalAppData%\Mochi\mochi.db. Zero external uploads or analytics."
-                                           FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                           FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
                             </StackPanel>
                         </Border>
 
-                        <Border Background="{StaticResource BgRecessedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="12,9" Margin="0,0,0,8">
+                        <Border Style="{StaticResource RecessedWellBorder}" Padding="12,9" Margin="0,0,0,8">
                             <StackPanel>
-                                <TextBlock Text="CLEANER &amp; SHELL HARDENING" Style="{StaticResource MonoMutedText}" FontSize="10" Foreground="{StaticResource AccentRamBrush}" />
+                                <TextBlock Text="CLEANER &amp; SHELL HARDENING" Style="{StaticResource MonoMutedText}" FontSize="10" Foreground="{DynamicResource AccentRamBrush}" />
                                 <TextBlock Text="Temp Cleaner enforces canonical root containment and skips symlink/junction reparse points; Git Bash uses strict allowlisted ArgumentList arrays."
-                                           FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                           FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
                             </StackPanel>
                         </Border>
 
-                        <Border Background="{StaticResource BgRecessedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="12,9">
+                        <Border Style="{StaticResource RecessedWellBorder}" Padding="12,9">
                             <StackPanel>
-                                <TextBlock Text="ADAPTIVE HARDWARE SUPPORT" Style="{StaticResource MonoMutedText}" FontSize="10" Foreground="{StaticResource AccentCpuBrush}" />
+                                <TextBlock Text="ADAPTIVE HARDWARE SUPPORT" Style="{StaticResource MonoMutedText}" FontSize="10" Foreground="{DynamicResource AccentCpuBrush}" />
                                 <TextBlock Text="Gracefully adapts to Intel/AMD CPUs, NVIDIA/AMD/Intel GPUs, multi-NIC rigs, and battery-less desktops without fabricating readings."
-                                           FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                           FontFamily="{StaticResource UiFontFamily}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

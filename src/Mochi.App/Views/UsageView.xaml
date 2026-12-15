@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
              xmlns:controls="clr-namespace:Mochi.App.Controls"
-             Background="{StaticResource BgCanvasBrush}">
+             Background="{DynamicResource BgCanvasBrush}">
 
     <Grid>
         <!-- Main Scrollable Usage Dashboard -->
@@ -30,8 +30,8 @@
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <!-- Custom Date Range Pickers (visible when CUSTOM is selected) -->
-                        <Border BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6"
-                                Background="{StaticResource BgCardBrush}" Padding="8,2" Margin="0,0,8,0">
+                        <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6"
+                                Background="{DynamicResource BgCardBrush}" Padding="8,2" Margin="0,0,8,0">
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -44,13 +44,13 @@
                             </Border.Style>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <DatePicker SelectedDate="{Binding CustomStartDate, Mode=TwoWay}"
-                                            Width="112" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}"
-                                            Background="#181A1F" BorderThickness="0" VerticalAlignment="Center" />
-                                <TextBlock Text="→" Foreground="{StaticResource TextMutedBrush}"
+                                            Width="112" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}"
+                                            Background="{DynamicResource BgRecessedBrush}" BorderThickness="0" VerticalAlignment="Center" />
+                                <TextBlock Text="→" Foreground="{DynamicResource TextMutedBrush}"
                                            VerticalAlignment="Center" Margin="6,0" />
                                 <DatePicker SelectedDate="{Binding CustomEndDate, Mode=TwoWay}"
-                                            Width="112" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}"
-                                            Background="#181A1F" BorderThickness="0" VerticalAlignment="Center" />
+                                            Width="112" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}"
+                                            Background="{DynamicResource BgRecessedBrush}" BorderThickness="0" VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
 
@@ -58,42 +58,24 @@
                         <Border Style="{StaticResource HeaderPillBorder}" Padding="4,0" Margin="0,0,8,0">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Command="{Binding PreviousPeriodCommand}" ToolTip="Previous period" Cursor="Hand"
-                                        Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextSecondaryBrush}"
+                                        Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextSecondaryBrush}"
                                         FontFamily="{StaticResource MonoFontFamily}" FontSize="12" Padding="8,4" Content="◀" />
                                 <Button Command="{Binding JumpTodayCommand}" ToolTip="Jump to today" Cursor="Hand"
-                                        Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}"
+                                        Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextPrimaryBrush}"
                                         FontFamily="{StaticResource MonoFontFamily}" FontSize="11" Padding="6,4" Content="TODAY" />
                                 <Button Command="{Binding NextPeriodCommand}" IsEnabled="{Binding CanGoNextPeriod}"
                                         ToolTip="Next period" Cursor="Hand"
-                                        Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextSecondaryBrush}"
+                                        Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextSecondaryBrush}"
                                         FontFamily="{StaticResource MonoFontFamily}" FontSize="12" Padding="8,4" Content="▶" />
                             </StackPanel>
                         </Border>
 
                         <!-- Export CSV & Clear History -->
-                        <Button Command="{Binding ExportCsvCommand}" Cursor="Hand" Margin="0,0,8,0">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border Style="{StaticResource HeaderPillBorder}" Padding="12,0">
-                                        <TextBlock Text="Export CSV" FontFamily="{StaticResource UiFontFamily}"
-                                                   FontSize="12" Foreground="{StaticResource TextPrimaryBrush}"
-                                                   VerticalAlignment="Center" />
-                                    </Border>
-                                </ControlTemplate>
-                            </Button.Template>
-                        </Button>
-
-                        <Button Command="{Binding ClearHistoryCommand}" ToolTip="Delete local usage logs" Cursor="Hand" Margin="0,0,8,0">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border Style="{StaticResource HeaderPillBorder}" Padding="10,0">
-                                        <TextBlock Text="Clear" FontFamily="{StaticResource UiFontFamily}"
-                                                   FontSize="12" Foreground="{StaticResource AccentDangerBrush}"
-                                                   VerticalAlignment="Center" />
-                                    </Border>
-                                </ControlTemplate>
-                            </Button.Template>
-                        </Button>
+                        <Button Content="Export CSV" Command="{Binding ExportCsvCommand}"
+                                Style="{StaticResource SecondaryActionButton}" Margin="0,0,8,0" />
+                        <Button Content="Clear" Command="{Binding ClearHistoryCommand}"
+                                ToolTip="Delete local usage logs"
+                                Style="{StaticResource DangerActionButton}" Margin="0,0,8,0" />
 
                         <!-- Timeframe Pills -->
                         <Border Style="{StaticResource HeaderPillBorder}" Padding="3">
@@ -119,11 +101,10 @@
                 </Grid>
 
                 <!-- Feedback Banner -->
-                <Border Grid.Row="1" Background="#131914" BorderBrush="#365314" BorderThickness="1" CornerRadius="6"
-                        Padding="12,8" Margin="0,0,0,12"
+                <Border Grid.Row="1" Style="{StaticResource SuccessBannerBorder}" Margin="0,0,0,12"
                         Visibility="{Binding HasExportStatus, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="{Binding ExportStatusMessage}" FontFamily="{StaticResource MonoFontFamily}"
-                               FontSize="11.5" Foreground="{StaticResource AccentDiskBrush}" />
+                               FontSize="11.5" Foreground="{DynamicResource AccentSuccessBrush}" />
                 </Border>
 
                 <!-- Row 2: Hero Active Screen Time + 24h Activity Timeline | Focus Summary -->
@@ -144,12 +125,12 @@
                                 <Border HorizontalAlignment="Right" CornerRadius="4" Padding="8,3" BorderThickness="1">
                                     <Border.Style>
                                         <Style TargetType="Border">
-                                            <Setter Property="BorderBrush" Value="#4D7C0F" />
-                                            <Setter Property="Background" Value="#141F0C" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource SuccessSurfaceBorderBrush}" />
+                                            <Setter Property="Background" Value="{DynamicResource SuccessSurfaceBgBrush}" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsComparisonPositive}" Value="False">
-                                                    <Setter Property="BorderBrush" Value="#383B44" />
-                                                    <Setter Property="Background" Value="#181A1F" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+                                                    <Setter Property="Background" Value="{DynamicResource BgRecessedBrush}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -157,10 +138,10 @@
                                     <TextBlock Text="{Binding ComparisonBadgeText}" FontFamily="{StaticResource MonoFontFamily}" FontSize="10.5">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{StaticResource AccentDiskBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource AccentSuccessBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsComparisonPositive}" Value="False">
-                                                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -172,20 +153,20 @@
                             <Grid Margin="0,2,0,14">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding HeroHoursText}" FontFamily="{StaticResource UiFontFamily}"
-                                               FontSize="38" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                               FontSize="38" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                                     <TextBlock Text="h " FontFamily="{StaticResource UiFontFamily}" FontSize="18"
-                                               Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Bottom" Margin="2,0,6,7" />
+                                               Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Bottom" Margin="2,0,6,7" />
                                     <TextBlock Text="{Binding HeroMinutesText}" FontFamily="{StaticResource UiFontFamily}"
-                                               FontSize="38" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                               FontSize="38" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                                     <TextBlock Text="m" FontFamily="{StaticResource UiFontFamily}" FontSize="18"
-                                               Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Bottom" Margin="2,0,0,7" />
+                                               Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Bottom" Margin="2,0,0,7" />
                                 </StackPanel>
 
                                 <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,6">
                                     <TextBlock HorizontalAlignment="Right" FontFamily="{StaticResource MonoFontFamily}" FontSize="11"
-                                               Foreground="{StaticResource TextSecondaryBrush}">
-                                        <Run Text="COMPUTER ON: " Foreground="{StaticResource TextMutedBrush}" />
-                                        <Run Text="{Binding TotalComputerUsageText, Mode=OneWay}" Foreground="{StaticResource TextPrimaryBrush}" />
+                                               Foreground="{DynamicResource TextSecondaryBrush}">
+                                        <Run Text="COMPUTER ON: " Foreground="{DynamicResource TextMutedBrush}" />
+                                        <Run Text="{Binding TotalComputerUsageText, Mode=OneWay}" Foreground="{DynamicResource TextPrimaryBrush}" />
                                     </TextBlock>
                                     <TextBlock Text="{Binding ActiveVsTotalText}" HorizontalAlignment="Right"
                                                Style="{StaticResource MonoMutedText}" FontSize="10.5" Margin="0,2,0,0" />
@@ -194,7 +175,13 @@
 
                             <controls:Timeline24hBar Blocks="{Binding TimelineBlocks}"
                                                      CurrentMinute="{Binding CurrentMinuteOfDay}"
-                                                     ShowNowMarker="{Binding ShowNowMarker}" />
+                                                     ShowNowMarker="{Binding ShowNowMarker}"
+                                                     TrackBackgroundBrush="{DynamicResource ChartTrackBgBrush}"
+                                                     TrackBorderBrush="{DynamicResource BorderSubtleBrush}"
+                                                     AxisLabelBrush="{DynamicResource TextMutedBrush}"
+                                                     NowMarkerBrush="{DynamicResource TextPrimaryBrush}"
+                                                     HatchLineBrush="{DynamicResource HatchLineBrush}"
+                                                     IsDarkTheme="{Binding IsDarkTheme}" />
                         </StackPanel>
                     </Border>
 
@@ -207,49 +194,49 @@
                                            FontSize="10.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
                             </Grid>
 
-                            <Border BorderBrush="#1D1F25" BorderThickness="0,0,0,1" Padding="0,8">
+                            <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="0,8">
                                 <Grid>
-                                    <TextBlock Text="Most-used app" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock Text="Most-used app" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBlock Text="{Binding MostUsedAppText}" Style="{StaticResource MonoValueText}" HorizontalAlignment="Right"
                                                TextTrimming="CharacterEllipsis" MaxWidth="195" />
                                 </Grid>
                             </Border>
 
-                            <Border BorderBrush="#1D1F25" BorderThickness="0,0,0,1" Padding="0,8">
+                            <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="0,8">
                                 <Grid>
-                                    <TextBlock Text="Longest session" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock Text="Longest session" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBlock Text="{Binding LongestSessionText}" Style="{StaticResource MonoValueText}" HorizontalAlignment="Right"
                                                TextTrimming="CharacterEllipsis" MaxWidth="195" />
                                 </Grid>
                             </Border>
 
-                            <Border BorderBrush="#1D1F25" BorderThickness="0,0,0,1" Padding="0,8">
+                            <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="0,8">
                                 <Grid>
-                                    <TextBlock Text="Total computer time" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock Text="Total computer time" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBlock Text="{Binding TotalComputerUsageText}" Style="{StaticResource MonoValueText}" HorizontalAlignment="Right" />
                                 </Grid>
                             </Border>
 
-                            <Border BorderBrush="#1D1F25" BorderThickness="0,0,0,1" Padding="0,8">
+                            <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="0,8">
                                 <Grid>
-                                    <TextBlock Text="Idle excluded / apps" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock Text="Idle excluded / apps" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBlock Style="{StaticResource MonoValueText}" HorizontalAlignment="Right">
                                         <Run Text="{Binding IdleExcludedText, Mode=OneWay}" />
-                                        <Run Text=" · " Foreground="{StaticResource TextMutedBrush}" />
+                                        <Run Text=" · " Foreground="{DynamicResource TextMutedBrush}" />
                                         <Run Text="{Binding AppsUsedCount, Mode=OneWay}" />
-                                        <Run Text=" apps" Foreground="{StaticResource TextMutedBrush}" />
+                                        <Run Text=" apps" Foreground="{DynamicResource TextMutedBrush}" />
                                     </TextBlock>
                                 </Grid>
                             </Border>
 
                             <Grid Margin="0,8,0,0">
                                 <TextBlock Text="Idle after" FontFamily="{StaticResource UiFontFamily}" FontSize="12.5"
-                                           Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                           Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
                                 <ComboBox ItemsSource="{Binding IdleMinuteOptions}"
                                           SelectedItem="{Binding SelectedIdleMinutes, Mode=TwoWay}"
                                           HorizontalAlignment="Right"
                                           Background="Transparent" BorderThickness="0"
-                                          Foreground="{StaticResource TextPrimaryBrush}"
+                                          Foreground="{DynamicResource TextPrimaryBrush}"
                                           FontFamily="{StaticResource MonoFontFamily}" FontSize="12">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate>
@@ -279,18 +266,18 @@
                                         <Border CornerRadius="4" Padding="10,4" BorderThickness="1">
                                             <Border.Style>
                                                 <Style TargetType="Border">
-                                                    <Setter Property="Background" Value="{StaticResource BgRecessedBrush}" />
-                                                    <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
+                                                    <Setter Property="Background" Value="{DynamicResource BgRecessedBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsAllCategoriesSelected}" Value="True">
-                                                            <Setter Property="Background" Value="#252830" />
-                                                            <Setter Property="BorderBrush" Value="{StaticResource AccentRamBrush}" />
+                                                            <Setter Property="Background" Value="{DynamicResource RowSelectedBgBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentRamBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </Border.Style>
                                             <TextBlock Text="ALL CATEGORIES" FontFamily="{StaticResource MonoFontFamily}"
-                                                       FontSize="10.5" Foreground="{StaticResource TextPrimaryBrush}" />
+                                                       FontSize="10.5" Foreground="{DynamicResource TextPrimaryBrush}" />
                                         </Border>
                                     </ControlTemplate>
                                 </Button.Template>
@@ -313,15 +300,15 @@
                                                 <Border x:Name="CatCard" CornerRadius="6" Padding="12,8" BorderThickness="1" MinWidth="172">
                                                     <Border.Style>
                                                         <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="{StaticResource BgRecessedBrush}" />
-                                                            <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
+                                                            <Setter Property="Background" Value="{DynamicResource BgRecessedBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                                    <Setter Property="Background" Value="#1E242E" />
+                                                                    <Setter Property="Background" Value="{DynamicResource RowSelectedBgBrush}" />
                                                                     <Setter Property="BorderBrush" Value="{Binding AccentBrush}" />
                                                                 </DataTrigger>
                                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                                    <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
                                                                 </Trigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -331,7 +318,7 @@
                                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                                 <Ellipse Width="7" Height="7" Fill="{Binding AccentBrush}" Margin="0,0,6,0" />
                                                                 <TextBlock Text="{Binding CategoryName}" FontFamily="{StaticResource UiFontFamily}"
-                                                                           FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                                                           FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                                                             </StackPanel>
                                                             <TextBlock Text="{Binding PercentText}" Style="{StaticResource MonoMutedText}"
                                                                        FontSize="11" HorizontalAlignment="Right" Margin="14,0,0,0" />
@@ -342,10 +329,10 @@
                                                                        FontSize="10" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                                 <TextBlock.Style>
                                                                     <Style TargetType="TextBlock">
-                                                                        <Setter Property="Foreground" Value="{StaticResource AccentDiskBrush}" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource AccentDiskBrush}" />
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding IsDeltaPositive}" Value="False">
-                                                                                <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                                                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                                                             </DataTrigger>
                                                                         </Style.Triggers>
                                                                     </Style>
@@ -406,7 +393,7 @@
                                 <Grid Grid.Row="0" Margin="0,0,0,10">
                                     <TextBlock Text="{Binding ChartTitle}" Style="{StaticResource CardTitleText}" />
                                     <TextBlock Style="{StaticResource MonoMutedText}" HorizontalAlignment="Right">
-                                        <Run Text="--- " Foreground="{StaticResource TextMutedBrush}" />
+                                        <Run Text="--- " Foreground="{DynamicResource TextMutedBrush}" />
                                         <Run Text="{Binding AverageLabelText, Mode=OneWay}" />
                                     </TextBlock>
                                 </Grid>
@@ -432,7 +419,7 @@
                                         <ComboBox ItemsSource="{Binding DormantDayOptions}"
                                                   SelectedItem="{Binding SelectedDormantDays, Mode=TwoWay}"
                                                   Background="Transparent" BorderThickness="0"
-                                                  Foreground="{StaticResource TextPrimaryBrush}"
+                                                  Foreground="{DynamicResource TextPrimaryBrush}"
                                                   FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5">
                                             <ComboBox.ItemTemplate>
                                                 <DataTemplate>
@@ -451,7 +438,7 @@
                                                     Cursor="Hand" HorizontalContentAlignment="Stretch">
                                                 <Button.Template>
                                                     <ControlTemplate TargetType="Button">
-                                                        <Border x:Name="DormantRowBorder" Background="Transparent" BorderBrush="#1D1F25" BorderThickness="0,1,0,0"
+                                                        <Border x:Name="DormantRowBorder" Background="Transparent" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0"
                                                                 Padding="6,8" CornerRadius="4">
                                                             <Grid VerticalAlignment="Center">
                                                                 <Grid.ColumnDefinitions>
@@ -495,7 +482,7 @@
                                                         </Border>
                                                         <ControlTemplate.Triggers>
                                                             <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter TargetName="DormantRowBorder" Property="Background" Value="{StaticResource BgElevatedBrush}" />
+                                                                <Setter TargetName="DormantRowBorder" Property="Background" Value="{DynamicResource BgElevatedBrush}" />
                                                             </Trigger>
                                                         </ControlTemplate.Triggers>
                                                     </ControlTemplate>
@@ -528,9 +515,9 @@
                             <Grid Margin="0,0,0,12">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding BreakdownTitle}" Style="{StaticResource CardTitleText}" />
-                                    <Border Background="#1B1F27" CornerRadius="4" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <Border Background="{DynamicResource BgRecessedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="4" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding SelectedCategoryFilter}" FontFamily="{StaticResource MonoFontFamily}"
-                                                   FontSize="10.5" Foreground="{StaticResource AccentRamBrush}" />
+                                                   FontSize="10.5" Foreground="{DynamicResource AccentRamBrush}" />
                                     </Border>
                                 </StackPanel>
                                 <TextBlock Text="click app for insights &amp; category" Style="{StaticResource MonoMutedText}"
@@ -545,7 +532,7 @@
                                                 Cursor="Hand" HorizontalContentAlignment="Stretch">
                                             <Button.Template>
                                                 <ControlTemplate TargetType="Button">
-                                                    <Border x:Name="RowBorder" Background="Transparent" BorderBrush="#1D1F25" BorderThickness="0,1,0,0"
+                                                    <Border x:Name="RowBorder" Background="Transparent" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0"
                                                             Padding="6,9" CornerRadius="4">
                                                         <Grid VerticalAlignment="Center">
                                                             <Grid.ColumnDefinitions>
@@ -593,7 +580,7 @@
                                                             <controls:SegmentedMeter Grid.Column="1" Height="9" SegmentCount="20"
                                                                                      Value="{Binding SharePercent}" Maximum="100"
                                                                                      ActiveBrush="{Binding AccentBrush}"
-                                                                                     InactiveBrush="{StaticResource MeterInactiveBrush}"
+                                                                                     InactiveBrush="{DynamicResource MeterInactiveBrush}"
                                                                                      Margin="10,0,12,0" VerticalAlignment="Center" />
 
                                                             <TextBlock Grid.Column="2" Text="{Binding DurationText}" Style="{StaticResource MonoValueText}"
@@ -605,7 +592,7 @@
                                                     </Border>
                                                     <ControlTemplate.Triggers>
                                                         <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="RowBorder" Property="Background" Value="{StaticResource BgElevatedBrush}" />
+                                                            <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource BgElevatedBrush}" />
                                                         </Trigger>
                                                     </ControlTemplate.Triggers>
                                                 </ControlTemplate>
@@ -617,7 +604,7 @@
 
                             <TextBlock Text="Active window usage will appear here as you switch between applications."
                                        FontFamily="{StaticResource UiFontFamily}" FontSize="12.5"
-                                       Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,12,0,0">
+                                       Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,12,0,0">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -636,13 +623,13 @@
         </ScrollViewer>
 
         <!-- Dimmed Backdrop when App Detail Drawer is Open -->
-        <Border Background="#8807080B"
+        <Border Background="{DynamicResource ModalScrimBrush}"
                 Visibility="{Binding IsDetailOpen, Converter={StaticResource BoolToVis}}" />
 
         <!-- Slide-Over Individual Application Detail Drawer -->
         <Border Width="450" HorizontalAlignment="Right"
-                Background="{StaticResource BgSidebarBrush}"
-                BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1,0,0,0"
+                Background="{DynamicResource BgSidebarBrush}"
+                BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1,0,0,0"
                 Visibility="{Binding IsDetailOpen, Converter={StaticResource BoolToVis}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="22,20,22,24">
@@ -681,10 +668,10 @@
                         <Button Command="{Binding CloseAppDetailCommand}" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="Hand">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
-                                    <Border Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                                    <Border Background="{DynamicResource BgCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                                             BorderThickness="1" CornerRadius="5" Padding="9,4">
                                         <TextBlock Text="✕" FontFamily="{StaticResource MonoFontFamily}" FontSize="12"
-                                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </Border>
                                 </ControlTemplate>
                             </Button.Template>
@@ -692,19 +679,19 @@
                     </Grid>
 
                     <!-- Category Selector -->
-                    <Border Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                    <Border Background="{DynamicResource BgCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                             BorderThickness="1" CornerRadius="6" Padding="14,10" Margin="0,0,0,14">
                         <Grid>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="CATEGORY" Style="{StaticResource MonoMutedText}" FontSize="10" />
                                 <TextBlock Text="Saved locally per application" FontFamily="{StaticResource UiFontFamily}"
-                                           FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                           FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
                             </StackPanel>
                             <ComboBox ItemsSource="{Binding EditableCategories}"
                                       SelectedItem="{Binding SelectedDetailCategory, Mode=TwoWay}"
                                       HorizontalAlignment="Right" VerticalAlignment="Center" Width="155"
-                                      Background="#181A1F" BorderBrush="{StaticResource BorderSubtleBrush}"
-                                      Foreground="{StaticResource TextPrimaryBrush}"
+                                      Background="{DynamicResource BgRecessedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                      Foreground="{DynamicResource TextPrimaryBrush}"
                                       FontFamily="{StaticResource MonoFontFamily}" FontSize="12" />
                         </Grid>
                     </Border>
@@ -722,8 +709,8 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <Border Grid.Row="0" Grid.Column="0" Background="{StaticResource BgCardBrush}"
-                                BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="12,10">
+                        <Border Grid.Row="0" Grid.Column="0" Background="{DynamicResource BgCardBrush}"
+                                BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="12,10">
                             <StackPanel>
                                 <TextBlock Text="TOTAL TIME" Style="{StaticResource MonoMutedText}" FontSize="10" />
                                 <TextBlock Text="{Binding DetailTotalTimeText}" Style="{StaticResource MonoValueText}"
@@ -731,8 +718,8 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Grid.Row="0" Grid.Column="2" Background="{StaticResource BgCardBrush}"
-                                BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="12,10">
+                        <Border Grid.Row="0" Grid.Column="2" Background="{DynamicResource BgCardBrush}"
+                                BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="12,10">
                             <StackPanel>
                                 <TextBlock Text="SESSIONS" Style="{StaticResource MonoMutedText}" FontSize="10" />
                                 <TextBlock Text="{Binding DetailSessionCountText}" Style="{StaticResource MonoValueText}"
@@ -740,8 +727,8 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Grid.Row="2" Grid.Column="0" Background="{StaticResource BgCardBrush}"
-                                BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="12,10">
+                        <Border Grid.Row="2" Grid.Column="0" Background="{DynamicResource BgCardBrush}"
+                                BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="12,10">
                             <StackPanel>
                                 <TextBlock Text="AVERAGE SESSION" Style="{StaticResource MonoMutedText}" FontSize="10" />
                                 <TextBlock Text="{Binding DetailAverageSessionText}" Style="{StaticResource MonoValueText}"
@@ -749,8 +736,8 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Grid.Row="2" Grid.Column="2" Background="{StaticResource BgCardBrush}"
-                                BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="12,10">
+                        <Border Grid.Row="2" Grid.Column="2" Background="{DynamicResource BgCardBrush}"
+                                BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="12,10">
                             <StackPanel>
                                 <TextBlock Text="LONGEST SESSION" Style="{StaticResource MonoMutedText}" FontSize="10" />
                                 <TextBlock Text="{Binding DetailLongestSessionText}" Style="{StaticResource MonoValueText}"
@@ -760,24 +747,24 @@
                     </Grid>
 
                     <!-- First & Last Used Timestamps -->
-                    <Border Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                    <Border Background="{DynamicResource BgCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                             BorderThickness="1" CornerRadius="6" Padding="14,10" Margin="0,0,0,14">
                         <StackPanel>
                             <Grid Margin="0,0,0,6">
                                 <TextBlock Text="First seen in period" FontFamily="{StaticResource UiFontFamily}" FontSize="12"
-                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <TextBlock Text="{Binding DetailFirstUsedText}" Style="{StaticResource MonoValueText}" HorizontalAlignment="Right" />
                             </Grid>
                             <Grid>
                                 <TextBlock Text="Last seen in period" FontFamily="{StaticResource UiFontFamily}" FontSize="12"
-                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <TextBlock Text="{Binding DetailLastUsedText}" Style="{StaticResource MonoValueText}" HorizontalAlignment="Right" />
                             </Grid>
                         </StackPanel>
                     </Border>
 
                     <!-- 24h Hourly Usage Distribution Chart -->
-                    <Border Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                    <Border Background="{DynamicResource BgCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                             BorderThickness="1" CornerRadius="6" Padding="14,12" Margin="0,0,0,14">
                         <StackPanel>
                             <TextBlock Text="24-HOUR HOURLY DISTRIBUTION (MIN)" Style="{StaticResource MonoMutedText}" FontSize="10.5" Margin="0,0,0,8" />
@@ -792,7 +779,7 @@
                     </Border>
 
                     <!-- Historical Trend Chart -->
-                    <Border Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                    <Border Background="{DynamicResource BgCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                             BorderThickness="1" CornerRadius="6" Padding="14,12">
                         <StackPanel>
                             <TextBlock Text="{Binding DetailTrendTitle}" Style="{StaticResource MonoMutedText}" FontSize="10.5" Margin="0,0,0,8" />

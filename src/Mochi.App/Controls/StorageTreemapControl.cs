@@ -44,10 +44,34 @@ public sealed class StorageTreemapControl : FrameworkElement
         [StorageFileCategory.Other] = Color.FromRgb(0x52, 0x62, 0x77)
     };
 
-    private static readonly Pen TileBorderPen = CreateFrozenPen(Color.FromRgb(0x0D, 0x0E, 0x12), 1.0);
-    private static readonly Pen GroupFramePen = CreateFrozenPen(Color.FromRgb(0x2D, 0x33, 0x40), 1.0);
-    private static readonly Pen HoverPen = CreateFrozenPen(Color.FromRgb(0xFA, 0xFA, 0xFA), 1.8);
-    private static readonly Brush GroupHeaderBg = CreateFrozenBrush(Color.FromRgb(0x16, 0x19, 0x20));
+    public static readonly DependencyProperty CanvasBackgroundBrushProperty = DependencyProperty.Register(
+        nameof(CanvasBackgroundBrush), typeof(Brush), typeof(StorageTreemapControl),
+        new FrameworkPropertyMetadata(CreateFrozenBrush(Color.FromRgb(0x11, 0x15, 0x1B)), FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty GroupHeaderBrushProperty = DependencyProperty.Register(
+        nameof(GroupHeaderBrush), typeof(Brush), typeof(StorageTreemapControl),
+        new FrameworkPropertyMetadata(CreateFrozenBrush(Color.FromRgb(0x16, 0x1B, 0x23)), FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty GroupBorderBrushProperty = DependencyProperty.Register(
+        nameof(GroupBorderBrush), typeof(Brush), typeof(StorageTreemapControl),
+        new FrameworkPropertyMetadata(CreateFrozenBrush(Color.FromRgb(0x2D, 0x33, 0x40)), FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty GroupHeaderTextBrushProperty = DependencyProperty.Register(
+        nameof(GroupHeaderTextBrush), typeof(Brush), typeof(StorageTreemapControl),
+        new FrameworkPropertyMetadata(CreateFrozenBrush(Color.FromRgb(0xF1, 0xF5, 0xF9)), FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty TileBorderBrushProperty = DependencyProperty.Register(
+        nameof(TileBorderBrush), typeof(Brush), typeof(StorageTreemapControl),
+        new FrameworkPropertyMetadata(CreateFrozenBrush(Color.FromRgb(0x0D, 0x0E, 0x12)), FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty HoverBorderBrushProperty = DependencyProperty.Register(
+        nameof(HoverBorderBrush), typeof(Brush), typeof(StorageTreemapControl),
+        new FrameworkPropertyMetadata(CreateFrozenBrush(Color.FromRgb(0xFA, 0xFA, 0xFA)), FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty EmptyTextBrushProperty = DependencyProperty.Register(
+        nameof(EmptyTextBrush), typeof(Brush), typeof(StorageTreemapControl),
+        new FrameworkPropertyMetadata(CreateFrozenBrush(Color.FromRgb(0x6E, 0x7B, 0x8F)), FrameworkPropertyMetadataOptions.AffectsRender));
+
     private static readonly Brush TextWhiteBrush = CreateFrozenBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
     private static readonly Brush TextShadowBrush = CreateFrozenBrush(Color.FromArgb(0xC8, 0x06, 0x07, 0x09));
     private static readonly Typeface UiTypeface = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
@@ -82,6 +106,48 @@ public sealed class StorageTreemapControl : FrameworkElement
     {
         get => (ICommand?)GetValue(FileActivatedCommandProperty);
         set => SetValue(FileActivatedCommandProperty, value);
+    }
+
+    public Brush CanvasBackgroundBrush
+    {
+        get => (Brush)GetValue(CanvasBackgroundBrushProperty);
+        set => SetValue(CanvasBackgroundBrushProperty, value);
+    }
+
+    public Brush GroupHeaderBrush
+    {
+        get => (Brush)GetValue(GroupHeaderBrushProperty);
+        set => SetValue(GroupHeaderBrushProperty, value);
+    }
+
+    public Brush GroupBorderBrush
+    {
+        get => (Brush)GetValue(GroupBorderBrushProperty);
+        set => SetValue(GroupBorderBrushProperty, value);
+    }
+
+    public Brush GroupHeaderTextBrush
+    {
+        get => (Brush)GetValue(GroupHeaderTextBrushProperty);
+        set => SetValue(GroupHeaderTextBrushProperty, value);
+    }
+
+    public Brush TileBorderBrush
+    {
+        get => (Brush)GetValue(TileBorderBrushProperty);
+        set => SetValue(TileBorderBrushProperty, value);
+    }
+
+    public Brush HoverBorderBrush
+    {
+        get => (Brush)GetValue(HoverBorderBrushProperty);
+        set => SetValue(HoverBorderBrushProperty, value);
+    }
+
+    public Brush EmptyTextBrush
+    {
+        get => (Brush)GetValue(EmptyTextBrushProperty);
+        set => SetValue(EmptyTextBrushProperty, value);
     }
 
     private static void OnRootNodeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -167,7 +233,7 @@ public sealed class StorageTreemapControl : FrameworkElement
         if (w < 4 || h < 4)
             return;
 
-        dc.DrawRectangle(CreateFrozenBrush(Color.FromRgb(0x0C, 0x0D, 0x10)), null, new Rect(0, 0, w, h));
+        dc.DrawRectangle(CanvasBackgroundBrush, null, new Rect(0, 0, w, h));
 
         if (_tiles.Count == 0)
         {
@@ -177,7 +243,7 @@ public sealed class StorageTreemapControl : FrameworkElement
                 FlowDirection.LeftToRight,
                 UiTypeface,
                 12,
-                CreateFrozenBrush(Color.FromRgb(0x71, 0x71, 0x7A)),
+                EmptyTextBrush,
                 VisualTreeHelper.GetDpi(this).PixelsPerDip);
 
             dc.DrawText(emptyText, new Point(Math.Max(12, (w - emptyText.Width) / 2), Math.Max(12, (h - emptyText.Height) / 2)));
@@ -185,6 +251,9 @@ public sealed class StorageTreemapControl : FrameworkElement
         }
 
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var groupFramePen = new Pen(GroupBorderBrush, 1.0);
+        var tileBorderPen = new Pen(TileBorderBrush, 1.0);
+        var hoverPen = new Pen(HoverBorderBrush, 1.8);
 
         // Draw group frames first, then leaf tiles on top
         foreach (var tile in _tiles)
@@ -192,7 +261,7 @@ public sealed class StorageTreemapControl : FrameworkElement
             if (!tile.IsGroupContainer)
                 continue;
 
-            dc.DrawRectangle(GroupHeaderBg, GroupFramePen, tile.Rect);
+            dc.DrawRectangle(GroupHeaderBrush, groupFramePen, tile.Rect);
             if (tile.Rect.Width >= 78 && tile.HeaderHeight >= 15)
             {
                 DrawCrispText(
@@ -201,7 +270,9 @@ public sealed class StorageTreemapControl : FrameworkElement
                     new Rect(tile.Rect.X + 4, tile.Rect.Y + 1, tile.Rect.Width - 8, tile.HeaderHeight - 1),
                     10.5,
                     UiTypeface,
-                    dpi);
+                    dpi,
+                    GroupHeaderTextBrush,
+                    withShadow: false);
             }
         }
 
@@ -211,7 +282,7 @@ public sealed class StorageTreemapControl : FrameworkElement
                 continue;
 
             Brush fill = CreateCushionBrush(tile.Node.Category, tile.Node.IsDirectory);
-            dc.DrawRectangle(fill, TileBorderPen, tile.Rect);
+            dc.DrawRectangle(fill, tileBorderPen, tile.Rect);
 
             if (tile.Rect.Width >= 60 && tile.Rect.Height >= 22)
             {
@@ -225,12 +296,14 @@ public sealed class StorageTreemapControl : FrameworkElement
                     new Rect(tile.Rect.X + 4, tile.Rect.Y + 3, tile.Rect.Width - 8, tile.Rect.Height - 6),
                     tile.Rect.Width >= 140 && tile.Rect.Height >= 40 ? 11 : 9.5,
                     tile.Node.IsDirectory ? UiTypeface : MonoTypeface,
-                    dpi);
+                    dpi,
+                    TextWhiteBrush,
+                    withShadow: true);
             }
         }
 
         if (_hoveredTile is not null)
-            dc.DrawRectangle(null, HoverPen, _hoveredTile.Rect);
+            dc.DrawRectangle(null, hoverPen, _hoveredTile.Rect);
     }
 
     private void RebuildLayout()
@@ -448,7 +521,9 @@ public sealed class StorageTreemapControl : FrameworkElement
         Rect clipRect,
         double fontSize,
         Typeface typeface,
-        double dpi)
+        double dpi,
+        Brush foregroundBrush,
+        bool withShadow)
     {
         if (clipRect.Width < 12 || clipRect.Height < 10)
             return;
@@ -456,19 +531,23 @@ public sealed class StorageTreemapControl : FrameworkElement
         dc.PushClip(new RectangleGeometry(clipRect));
         try
         {
-            var shadow = new FormattedText(
-                text,
-                CultureInfo.InvariantCulture,
-                FlowDirection.LeftToRight,
-                typeface,
-                fontSize,
-                TextShadowBrush,
-                dpi)
+            if (withShadow)
             {
-                MaxTextWidth = clipRect.Width,
-                MaxTextHeight = clipRect.Height,
-                Trimming = TextTrimming.CharacterEllipsis
-            };
+                var shadow = new FormattedText(
+                    text,
+                    CultureInfo.InvariantCulture,
+                    FlowDirection.LeftToRight,
+                    typeface,
+                    fontSize,
+                    TextShadowBrush,
+                    dpi)
+                {
+                    MaxTextWidth = clipRect.Width,
+                    MaxTextHeight = clipRect.Height,
+                    Trimming = TextTrimming.CharacterEllipsis
+                };
+                dc.DrawText(shadow, new Point(clipRect.X + 1, clipRect.Y + 1));
+            }
 
             var fg = new FormattedText(
                 text,
@@ -476,7 +555,7 @@ public sealed class StorageTreemapControl : FrameworkElement
                 FlowDirection.LeftToRight,
                 typeface,
                 fontSize,
-                TextWhiteBrush,
+                foregroundBrush,
                 dpi)
             {
                 MaxTextWidth = clipRect.Width,
@@ -484,7 +563,6 @@ public sealed class StorageTreemapControl : FrameworkElement
                 Trimming = TextTrimming.CharacterEllipsis
             };
 
-            dc.DrawText(shadow, new Point(clipRect.X + 1, clipRect.Y + 1));
             dc.DrawText(fg, new Point(clipRect.X, clipRect.Y));
         }
         finally
